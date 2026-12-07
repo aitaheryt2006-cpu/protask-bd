@@ -1140,6 +1140,96 @@
   }
 
   renderUI();
+
+  const SUPABASE_URL = "https://mgzyzwicslmbttlnymyg.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_ZPnLysPuRsfUDzVbYtM3dA_CoSP5GaI";
+  const USER_ID = "user_368627";
+
+  const sbClient =
+    window.supabase &&
+    SUPABASE_URL.startsWith("https://") &&
+    !SUPABASE_URL.includes("YOUR_PROJECT_ID") &&
+    SUPABASE_ANON_KEY !== "YOUR_SUPABASE_ANON_KEY"
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+  async function syncFromServer() {
+    if (!sbClient) {
+      renderUI();
+      return;
+    }
+    try {
+      const { data: userRow } = await sbClient
+        .from('protask_users')
+        .select('*')
+        .eq('id', USER_ID)
+        .maybeSingle();
+
+      if (userRow) {
+        state.name = userRow.name ?? state.name;
+        state.email = userRow.email ?? state.email;
+        state.phone = userRow.phone ?? state.phone;
+        state.balance = Number(userRow.balance ?? 0);
+        state.status = userRow.status ?? 'inactive';
+        state.promoUsed = Boolean(userRow.promo_used);
+        if (userRow.notice_text) state.notice = userRow.notice_text;
+      }
+
+      const { data: payRows } = await sbClient
+        .from('protask_payments')
+        .select('*')
+        .eq('user_id', USER_ID)
+        .order('id', { ascending: false });
+
+      if (payRows) {
+        state.payments = payRows.map(p => ({
+          id: p.id, gw: p.gw, sender: p.sender, trx: p.trx, status: p.status
+        }));
+      }
+
+      const { data: wdRows } = await sbClient
+        .from('protask_withdraws')
+        .select('*')
+        .eq('user_id', USER_ID)
+        .order('id', { ascending: false });
+
+      if (wdRows) {
+        state.withdraws = wdRows.map(w => ({
+          id: w.id, method: w.method, number: w.number, amount: Number(w.amount), status: w.status
+        }));
+      }
+
+      localStorage.setItem('protask_state', JSON.stringify(state));
+      renderUI();
+    } catch (e) {
+      console.error(e);
+      renderUI();
+    }
+  }
+
+  async function saveState() {
+    localStorage.setItem('protask_state', JSON.stringify(state));
+    renderUI();
+    if (!sbClient) return;
+    try {
+      await sbClient.from('protask_users').upsert({
+        id: USER_ID,
+        name: state.name,
+        email: state.email,
+        phone: state.phone,
+        balance: Number(state.balance.toFixed(2)),
+        status: state.status,
+        promo_used: state.promoUsed,
+        notice_text: state.notice,
+        updated_at: new Date().toISOString()
+      });
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  syncFromServer();
+  
 </script>
 
 </body>
