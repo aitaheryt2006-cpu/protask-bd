@@ -1549,6 +1549,214 @@ async function updateNotice() {
     showToast('নোটিশ সেভ হয়নি: ' + error.message);
   }
 } // updateNotice() ফাংশনের শেষ
+  
+// Admin Task Management
+
+function escapeAdminHTML(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[char]);
+}
+
+// নতুন Task তৈরি
+async function createAdminTask() {
+  const title = document.getElementById('admin-task-title').value.trim();
+  const description = document.getElementById('admin-task-description').value.trim();
+  const reward = Number(document.getElementById('admin-task-reward').value);
+
+  if (!title || !description || !reward || reward <= 0) {
+    showToast('সব তথ্য সঠিকভাবে পূরণ করুন!');
+    return;
+  }
+
+  try {
+    const { data, error } = await sbClient.rpc('protask_admin_create_task', {
+      p_title: title,
+      p_description: description,
+      p_reward: reward
+    });
+
+    if (error) throw error;
+
+    document.getElementById('admin-task-title').value = '';
+    document.getElementById('admin-task-description').value = '';
+    document.getElementById('admin-task-reward').value = '';
+
+    showToast('নতুন Task সফলভাবে তৈরি হয়েছে!');
+    await loadAdminTasks();
+
+  } catch (error) {
+    console.error('Create task error:', error);
+    showToast('Task তৈরি হয়নি: ' + error.message);
+  }
+}
+
+// সব Task লোড
+async function loadAdminTasks() {
+  const container = document.getElementById('admin-task-list');
+  if (!container) return;
+
+  container.textContent = 'Task লোড হচ্ছে...';
+
+  try {
+    const { data, error } = await sbClient.rpc('protask_admin_get_tasks');
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      container.textContent = 'এখনো কোনো Task তৈরি করা হয়নি।';
+      return;
+    }
+
+    container.innerHTML = data.map(task => `
+      <div style="background:#0f172a; padding:12px; border-radius:10px; margin-bottom:10px;">
+        <div style="font-weight:700; color:#fff;">
+          ${escapeAdminHTML(task.title)}
+        </div>
+
+        <div style="margin-top:5px; color:#94a3b8;">
+          ${escapeAdminHTML(task.description)}
+        </div>
+
+        <div style="margin-top:7px; color:var(--cyan);">
+          Reward: ৳${escapeAdminHTML(task.reward)}
+        </div>
+
+        <div style="margin-top:7px;">
+          Status:
+          <span style="color:${task.is_active ? '#22c55e' : '#ef4444'};">
+            ${task.is_active ? 'Active' : 'Inactive'}
+          </span>
+        </div>
+
+        <button class="btn-sm"
+          style="margin-top:9px;"
+          onclick="setAdminTaskStatus(${Number(task.id)}, ${!task.is_active})">
+          ${task.is_active ? 'Deactivate' : 'Activate'}
+        </button>
+      </div>
+    `).join('');
+
+  } catch (error) {
+    console.error('Load admin tasks error:', error);
+    container.textContent = 'Task লোড হয়নি: ' + error.message;
+  }
+}
+
+// Task Active / Inactive
+async function setAdminTaskStatus(taskId, isActive) {
+  try {
+    const { error } = await sbClient.rpc('protask_admin_set_task_status', {
+      p_task_id: taskId,
+      p_is_active: isActive
+    });
+
+    if (error) throw error;
+
+    showToast(isActive ? 'Task Active করা হয়েছে!' : 'Task Inactive করা হয়েছে!');
+    await loadAdminTasks();
+
+  } catch (error) {
+    console.error('Task status error:', error);
+    showToast('Status পরিবর্তন হয়নি: ' + error.message);
+  }
+}
+
+// ইউজারদের জমা দেওয়া উত্তর লোড
+async function loadAdminSubmissions() {
+  const container = document.getElementById('admin-submission-list');
+  if (!container) return;
+
+  container.textContent = 'Submissions লোড হচ্ছে...';
+
+  try {
+    const { data, error } = await sbClient.rpc('protask_admin_get_submissions');
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      container.textContent = 'এখনো কোনো Task Submission নেই।';
+      return;
+    }
+
+    container.innerHTML = data.map(item => `
+      <div style="background:#0f172a; padding:12px; border-radius:10px; margin-bottom:10px;">
+        <div style="font-weight:700; color:#fff;">
+          ${escapeAdminHTML(item.task_title)}
+        </div>
+
+        <div style="margin-top:6px;">
+          User: ${escapeAdminHTML(item.user_name || 'Unknown')}
+        </div>
+
+        <div>
+          Email: ${escapeAdminHTML(item.user_email || 'N/A')}
+        </div>
+
+        <div style="margin-top:7px; color:var(--cyan);">
+          Reward: ৳${escapeAdminHTML(item.reward)}
+        </div>
+
+        <div style="margin-top:7px; color:#fff;">
+          Answer: ${escapeAdminHTML(item.answer)}
+        </div>
+
+        <div style="margin-top:7px;">
+          Status: ${escapeAdminHTML(item.status)}
+        </div>
+
+        ${item.status === 'Pending' ? `
+          <div style="display:flex; gap:8px; margin-top:10px;">
+            <button class="btn-sm"
+              style="background:#16a34a; color:#fff;"
+              onclick="reviewAdminTask(${Number(item.submission_id)}, 'Approved')">
+              Approve
+            </button>
+
+            <button class="btn-sm"
+              style="background:#dc2626; color:#fff;"
+              onclick="reviewAdminTask(${Number(item.submission_id)}, 'Rejected')">
+              Reject
+            </button>
+          </div>
+        ` : ''}
+      </div>
+    `).join('');
+
+  } catch (error) {
+    console.error('Load submissions error:', error);
+    container.textContent = 'Submission লোড হয়নি: ' + error.message;
+  }
+}
+
+// Submission Approve / Reject
+async function reviewAdminTask(submissionId, decision) {
+  try {
+    const { error } = await sbClient.rpc('protask_review_task', {
+      p_submission_id: submissionId,
+      p_decision: decision
+    });
+
+    if (error) throw error;
+
+    showToast(
+      decision === 'Approved'
+        ? 'Task Approve হয়েছে এবং Reward যোগ হয়েছে!'
+        : 'Task Reject করা হয়েছে!'
+    );
+
+    await loadAdminSubmissions();
+
+  } catch (error) {
+    console.error('Review task error:', error);
+    showToast('Review করা যায়নি: ' + error.message);
+  }
+}
+  
 
 async function loadGlobalNotice() {
   try {
