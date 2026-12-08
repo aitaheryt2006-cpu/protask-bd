@@ -341,13 +341,13 @@
       align-items: center;
       gap: 8px;
     }
-.notice-bar marquee {
-  flex: 1 1 auto;
-  width: 100%;
-  min-width: 0;
-  display: block;
-  overflow: hidden;
-  white-space: nowrap;
+.notice-bar span {
+    display: inline-block;
+    flex: 0 0 auto;
+    width: max-content;
+    max-width: none;
+    white-space: nowrap;
+    animation: noticeMove 18s linear infinite;
 }
     /* Activation Banner */
     .activation-banner {
