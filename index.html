@@ -329,25 +329,27 @@
       gap: 7px;
       cursor: pointer;
     }
-    .notice-bar {
-      background: var(--bg-card);
-      color: var(--text-main);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-size: 13px;
-      margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-.notice-bar span {
-    display: inline-block;
-    flex: 0 0 auto;
-    width: max-content;
-    max-width: none;
-    white-space: nowrap;
-    animation: noticeMove 18s linear infinite;
+.notice-bar {
+    background: var(--bg-card);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 13px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.notice-bar marquee {
+    flex: 1;
+    min-width: 0;
+
 }
     /* Activation Banner */
     .activation-banner {
