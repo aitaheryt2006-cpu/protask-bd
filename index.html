@@ -1131,6 +1131,81 @@ async function loadMarketplaceJobs() {
   }).join('');
 }
   
+// Publish New Marketplace Job
+async function publishMarketplaceJob() {
+  if (!currentUser) {
+    showToast('আগে Login করুন।');
+    return;
+  }
+
+  const title = document.getElementById('mp-title').value.trim();
+  const description = document.getElementById('mp-description').value.trim();
+  const taskLink = document.getElementById('mp-link').value.trim();
+  const reward = Number(document.getElementById('mp-reward').value);
+  const workerLimit = Number(document.getElementById('mp-limit').value);
+
+  if (!title || !description || !reward || !workerLimit) {
+    showToast('সব প্রয়োজনীয় তথ্য পূরণ করুন।');
+    return;
+  }
+
+  if (reward <= 0 || workerLimit < 1 || !Number.isInteger(workerLimit)) {
+    showToast('Reward এবং Worker সংখ্যা সঠিকভাবে দিন।');
+    return;
+  }
+
+  const totalBudget = reward * workerLimit;
+
+  if (totalBudget > Number(state.balance || 0)) {
+    showToast('আপনার Wallet Balance পর্যাপ্ত নয়।');
+    return;
+  }
+
+  if (taskLink && !/^https?:\/\/\S+$/i.test(taskLink)) {
+    showToast('সঠিক Task Link দিন।');
+    return;
+  }
+
+  if (!confirm(
+    `এই Job প্রকাশ করতে ৳${totalBudget.toFixed(2)} Budget লাগবে। প্রকাশ করবেন?`
+  )) return;
+
+  const { data, error } = await sbClient.rpc(
+    'protask_marketplace_create_job',
+    {
+      p_title: title,
+      p_description: description,
+      p_task_link: taskLink || null,
+      p_reward: reward,
+      p_worker_limit: workerLimit
+    }
+  );
+
+  if (error) {
+    showToast('Job প্রকাশ হয়নি: ' + error.message);
+    return;
+  }
+
+  if (data?.success === false) {
+    showToast(data.message || 'Job প্রকাশ করা যায়নি।');
+    return;
+  }
+
+  state.balance = Number(data.remaining_balance ?? (state.balance - totalBudget));
+  renderUI();
+
+  document.getElementById('mp-title').value = '';
+  document.getElementById('mp-description').value = '';
+  document.getElementById('mp-link').value = '';
+  document.getElementById('mp-reward').value = '';
+  document.getElementById('mp-limit').value = '';
+  updateMarketplaceBudget();
+
+  showToast('আপনার Job সফলভাবে প্রকাশ হয়েছে!');
+  showMarketplaceTab('myjobs');
+}
+  
+  
 
 // Submit Job Proof
 async function submitMarketplaceJob(jobId) {
