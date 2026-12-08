@@ -991,7 +991,23 @@
           return;
         }
         currentUser = data.user;
-        await initializeUser(name);
+await initializeUser(name);
+
+await sbClient.auth.signOut();
+currentUser = null;
+
+document.getElementById('app-shell').style.display = 'none';
+document.getElementById('auth-screen').style.display = 'flex';
+
+setAuthMode('login');
+document.getElementById('auth-email').value = email;
+document.getElementById('auth-password').value = '';
+
+showAuthMessage(
+  'Registration সফল হয়েছে। এখন Login করুন।',
+  'success'
+);
+return;
       } else {
         const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
         if (error) throw error;
