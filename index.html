@@ -1070,15 +1070,12 @@ function openMarketplace() {
     return;
   }
 
-  document.getElementById('marketplace-modal').classList.add('open');
+  switchView('marketplace');
   showMarketplaceTab('jobs');
-  loadMarketplaceJobs();
 }
-
 function closeMarketplace() {
-  document.getElementById('marketplace-modal').classList.remove('open');
+  switchView('home');
 }
-
 function showMarketplaceTab(tab) {
   const tabs = ['jobs', 'publish', 'myjobs', 'submissions'];
 
