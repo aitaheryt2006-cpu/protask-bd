@@ -1063,6 +1063,36 @@
   let state = { name:'', email:'', phone:'', balance:0, status:'inactive', promoUsed:false, payments:[], withdraws:[] };
   let currentGw = 'bKash';
   let activeTask = null;
+  
+// Micro Job Marketplace Navigation
+function openMarketplace() {
+  if (!currentUser) {
+    showToast('আগে Login করুন।');
+    return;
+  }
+
+  document.getElementById('marketplace-modal').classList.add('open');
+  showMarketplaceTab('jobs');
+  loadMarketplaceJobs();
+}
+
+function closeMarketplace() {
+  document.getElementById('marketplace-modal').classList.remove('open');
+}
+
+function showMarketplaceTab(tab) {
+  const tabs = ['jobs', 'publish', 'myjobs', 'submissions'];
+
+  tabs.forEach(name => {
+    document.getElementById('marketplace-' + name).style.display =
+      name === tab ? 'block' : 'none';
+  });
+
+  if (tab === 'jobs') loadMarketplaceJobs();
+  if (tab === 'myjobs') loadMyMarketplaceJobs();
+  if (tab === 'submissions') loadMyMarketplaceSubmissions();
+}
+  
 
   function userStateKey() {
     return currentUser ? `protask_state_${currentUser.id}` : 'protask_state_guest';
