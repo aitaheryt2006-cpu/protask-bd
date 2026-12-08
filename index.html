@@ -1314,6 +1314,42 @@ async function publishMarketplaceJob() {
   showMarketplaceTab('myjobs');
                         }
   
+async function loadMyMarketplaceJobs() {
+  const list = document.getElementById('marketplace-myjob-list');
+  list.textContent = 'আপনার Jobs লোড হচ্ছে...';
+
+  const { data, error } = await sbClient.rpc(
+    'protask_marketplace_my_jobs'
+  );
+
+  if (error) {
+    list.textContent = 'Jobs লোড হয়নি: ' + error.message;
+    return;
+  }
+
+  const jobs = Array.isArray(data) ? data : [];
+
+  if (!jobs.length) {
+    list.textContent = 'আপনি এখনো কোনো Job প্রকাশ করেননি।';
+    return;
+  }
+
+  list.innerHTML = jobs.map(job => `
+    <div class="req-item" style="margin-bottom:12px;">
+      <strong>${escapeAdminText(job.title)}</strong>
+      <p>Reward: ৳${Number(job.reward).toFixed(2)}</p>
+      <p>Total Budget: ৳${Number(job.total_budget).toFixed(2)}</p>
+      <p>Remaining Budget: ৳${Number(job.remaining_budget).toFixed(2)}</p>
+      <p>Approved Workers: ${Number(job.approved_count || 0)}</p>
+      <p>Status: <strong>${escapeAdminText(job.status)}</strong></p>
+      ${job.status === 'Active' ? `
+        <button class="btn-sm" onclick="cancelMarketplaceJob(${Number(job.id)})">
+          Cancel Job
+        </button>` : ''}
+    </div>
+  `).join('');
+}
+  
 
   function userStateKey() {
     return currentUser ? `protask_state_${currentUser.id}` : 'protask_state_guest';
