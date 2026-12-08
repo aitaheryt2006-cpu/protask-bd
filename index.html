@@ -977,6 +977,7 @@
 
   async function handleAuthSubmit(event) {
     event.preventDefault();
+    alert('Login Button কাজ করছে!');
     const email = document.getElementById('auth-email').value.trim().toLowerCase();
     const password = document.getElementById('auth-password').value;
     const name = document.getElementById('auth-name').value.trim();
