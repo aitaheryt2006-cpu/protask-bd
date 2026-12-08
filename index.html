@@ -670,7 +670,9 @@
   <header class="header">
     <div class="brand">ProTask <span>BD</span></div>
     <div class="header-btns">
-      <!-- Admin button hidden until secure owner authorization is configured -->
+   <button id="admin-open-btn" class="admin-toggle" style="display:none;" onclick="openAdminPanel()">
+  <i class="fa-solid fa-user-shield"></i> Admin
+   </button>
       <button class="icon-btn" onclick="switchView('profile')"><i class="fa-solid fa-user-gear"></i></button>
       <button class="auth-logout" onclick="logoutUser()" title="Logout"><i class="fa-solid fa-right-from-bracket"></i></button>
     </div>
@@ -1013,6 +1015,7 @@ return;
         if (error) throw error;
         currentUser = data.user;
         await initializeUser();
+        await checkOwnerAccess();
       }
       document.getElementById('auth-screen').style.display = 'none';
       document.getElementById('app-shell').style.display = 'block';
@@ -1026,30 +1029,43 @@ return;
   }
 
   async function initializeUser(signupName = '') {
-    const { data: profile, error } = await sbClient.from('protask_users').select('*').eq('id', currentUser.id).maybeSingle();
-    if (error) throw error;
-    const local = JSON.parse(localStorage.getItem(`protask_state_${currentUser.id}`) || 'null');
-    state = {
-      name: profile?.name || signupName || currentUser.user_metadata?.full_name || '',
-      email: currentUser.email || '', phone: profile?.phone || '',
-      balance: Number(profile?.balance ?? local?.balance ?? 0),
-      status: profile?.status || local?.status || 'inactive',
-      promoUsed: Boolean(profile?.promo_used ?? local?.promoUsed ?? false),
-      payments: local?.payments || [], withdraws: local?.withdraws || []
-    };
-    if (!profile) {
-      const { error: insertError } = await sbClient.from('protask_users').insert({
-        id: currentUser.id, name: state.name, email: currentUser.email,
-        phone: state.phone, updated_at: new Date().toISOString()
+  const { data: profile, error } = await sbClient
+    .from('protask_users')
+    .select('*')
+    .eq('id', currentUser.id)
+    .maybeSingle();
+
+  if (error) throw error;
+
+  if (!profile) {
+    const { error: insertError } = await sbClient
+      .from('protask_users')
+      .insert({
+        id: currentUser.id,
+        name: signupName || currentUser.user_metadata?.full_name || '',
+        email: currentUser.email,
+        phone: '',
+        updated_at: new Date().toISOString()
       });
-      if (insertError) throw insertError;
-      state.balance = 0;
-      state.status = 'inactive';
-      state.promoUsed = false;
-    }
-    localStorage.setItem(userStateKey(), JSON.stringify(state));
+
+    if (insertError) throw insertError;
+
+    return initializeUser(signupName);
   }
 
+  state = {
+    name: profile.name || signupName || '',
+    email: currentUser.email || '',
+    phone: profile.phone || '',
+    balance: Number(profile.balance || 0),
+    status: profile.status || 'inactive',
+    promoUsed: Boolean(profile.promo_used),
+    payments: [],
+    withdraws: []
+  };
+
+  localStorage.setItem(userStateKey(), JSON.stringify(state));
+  }
   async function logoutUser() {
     const { error } = await sbClient.auth.signOut();
     if (error) return showToast(error.message);
@@ -1059,7 +1075,93 @@ return;
     setAuthMode('login');
     showAuthMessage('আপনি সফলভাবে Logout করেছেন।', 'success');
   }
+  async function checkOwnerAccess() {
+  const { data, error } = await sbClient.rpc('protask_is_admin');
 
+  const adminBtn = document.getElementById('admin-open-btn');
+
+  if (adminBtn) {
+    adminBtn.style.display = !error && data === true ? 'inline-flex' : 'none';
+  }
+
+  return !error && data === true;
+}
+
+async function openAdminPanel() {
+  const isOwner = await checkOwnerAccess();
+
+  if (!isOwner) {
+    showToast('আপনার Admin অনুমতি নেই।');
+    return;
+  }
+
+  switchView('admin');
+  await loadAdminRequests();
+}
+function escapeAdminText(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[ch]));
+}
+
+async function loadAdminRequests() {
+  const payList = document.getElementById('admin-pay-list');
+  const wdList = document.getElementById('admin-wd-list');
+
+  payList.textContent = 'লোড হচ্ছে...';
+  wdList.textContent = 'লোড হচ্ছে...';
+
+  const { data, error } = await sbClient.rpc('protask_admin_requests');
+
+  if (error) {
+    payList.textContent = 'Payment লোড হয়নি: ' + error.message;
+    wdList.textContent = 'Withdraw লোড হয়নি।';
+    return;
+  }
+
+  const payments = data?.payments || [];
+  const withdraws = data?.withdraws || [];
+
+  payList.innerHTML = payments.length ? payments.map(p => `
+    <div class="req-item">
+      <div>
+        <strong>${escapeAdminText(p.name || p.user_id)}</strong><br>
+        ${escapeAdminText(p.gw)} | ${escapeAdminText(p.sender)}<br>
+        TrxID: ${escapeAdminText(p.trx)}
+      </div>
+      <div style="margin-top:8px;">
+        Status: <strong>${escapeAdminText(p.status)}</strong>
+        ${p.status === 'Pending' ? `
+          <button class="btn-sm"
+            onclick="approvePayment(${Number(p.id)})">
+            Approve
+          </button>` : ''}
+      </div>
+    </div>
+  `).join('') : 'কোনো Payment Request নেই।';
+
+  wdList.innerHTML = withdraws.length ? withdraws.map(w => `
+    <div class="req-item">
+      <div>
+        <strong>${escapeAdminText(w.name || w.user_id)}</strong><br>
+        ${escapeAdminText(w.method)}: ${escapeAdminText(w.number)}<br>
+        Amount: ৳${escapeAdminText(w.amount)}
+      </div>
+      <div style="margin-top:8px;">
+        Status: <strong>${escapeAdminText(w.status)}</strong>
+        ${w.status === 'Pending' ? `
+          <button class="btn-sm"
+            onclick="approveWithdraw(${Number(w.id)})">
+            Mark Paid
+          </button>` : ''}
+      </div>
+    </div>
+  `).join('') : 'কোনো Withdraw Request নেই।';
+  }
   async function restoreSession() {
     const { data, error } = await sbClient.auth.getSession();
     if (error) return showAuthMessage(error.message, 'error');
@@ -1067,6 +1169,7 @@ return;
     currentUser = data.session.user;
     try {
       await initializeUser();
+      await checkOwnerAccess();
       document.getElementById('auth-screen').style.display = 'none';
       document.getElementById('app-shell').style.display = 'block';
       renderUI();
@@ -1179,25 +1282,36 @@ return;
     document.getElementById('opt-bkash').classList.toggle('selected', gw === 'bKash');
     document.getElementById('opt-nagad').classList.toggle('selected', gw === 'Nagad');
   }
-  function submitPayment() {
-    const sender = document.getElementById('pay-sender').value.trim();
-    const trx = document.getElementById('pay-trx').value.trim();
-    if (!sender || !trx) {
-      showToast('নম্বর এবং TrxID সঠিকভাবে দিন');
-      return;
-    }
-    state.payments.unshift({ gw: currentGw, sender, trx, status: 'Pending' });
-    state.status = 'pending';
-    saveState();
+async function submitPayment() {
+  const sender = document.getElementById('pay-sender').value.trim();
+  const trx = document.getElementById('pay-trx').value.trim();
+
+  if (!sender || !trx) {
+    showToast('নম্বর এবং TrxID সঠিকভাবে দিন');
+    return;
+  }
+
+  if (!currentUser) {
+    showToast('আগে লগইন করুন');
+    return;
+  }
+
+  const { error } = await sbClient.rpc('protask_submit_payment', {
+    p_gw: currentGw,
+    p_sender: sender,
+    p_trx: trx
+  });
+
+  if (error) {
+    showToast('Payment জমা হয়নি: ' + error.message);
+    return;
+  }
+
+  closePayModal();
+  showToast('পেমেন্ট তথ্য Supabase-এ জমা হয়েছে!');
     closePayModal();
-    showToast('পেমেন্ট তথ্য জমা হয়েছে! Admin প্যানেল থেকে অনুমোদন করুন।');
-  }
-  function approvePayment(idx) {
-    state.payments[idx].status = 'Approved';
-    state.status = 'active';
-    saveState();
-    showToast('পেমেন্ট অনুমোদিত! ইউজার অ্যাকাউন্ট এখন Active।');
-  }
+  showToast('পেমেন্ট তথ্য Supabase-এ জমা হয়েছে!');
+}
 
   // Tasks Logic
   function openTaskModal(type) {
@@ -1238,22 +1352,12 @@ return;
   }
   function closeTaskModal() { document.getElementById('task-modal').classList.remove('open'); }
   function verifyTaskAnswer() {
-    const val = document.getElementById('task-answer').value.trim();
-    if (val.toLowerCase() === activeTask.ans.toLowerCase() || (activeTask.ans === 'ঢাকা' && val.toLowerCase() === 'dhaka')) {
-      state.balance += activeTask.reward;
-      saveState();
-      closeTaskModal();
-      showToast(`সঠিক উত্তর! +৳${activeTask.reward} যুক্ত হয়েছে`);
-    } else {
-      showToast('ভুল উত্তর! আবার চেষ্টা করুন');
-    }
-  }
+  showToast('Task Reward সিস্টেম আপডেট হচ্ছে। আপাতত Reward বন্ধ আছে।');
+}
 
-  function redeemPromo() {
-    if (state.promoUsed) {
-      showToast('আপনি ইতিমধ্যে ওয়েলকাম বোনাস নিয়েছেন');
-      return;
-    }
+function redeemPromo() {
+  showToast('Welcome Bonus সিস্টেম আপডেট হচ্ছে। আপাতত Bonus বন্ধ আছে।');
+}
     state.promoUsed = true;
     state.balance += 25;
     saveState();
@@ -1261,46 +1365,106 @@ return;
   }
 
   // Withdraw
-  function requestWithdraw() {
-    const method = document.getElementById('wd-method').value;
-    const number = document.getElementById('wd-number').value.trim();
-    const amount = parseFloat(document.getElementById('wd-amount').value);
-    if (!method || !number || isNaN(amount)) {
-      showToast('সব ঘর সঠিকভাবে পূরণ করুন');
-      return;
-    }
-    if (amount < 100) {
-      showToast('সর্বনিম্ন উইথড্র ৳১০০');
-      return;
-    }
-    if (amount > state.balance) {
-      showToast('পর্যাপ্ত ব্যালেন্স নেই');
-      return;
-    }
-    state.balance -= amount;
-    state.withdraws.unshift({ method, number, amount, status: 'Pending' });
-    saveState();
-    showToast('উইথড্র রিকোয়েস্ট পাঠানো হয়েছে!');
-  }
-  function approveWithdraw(idx) {
-    state.withdraws[idx].status = 'Approved';
-    saveState();
-    showToast('উইথড্র স্ট্যাটাস Approved করা হয়েছে!');
+  async function requestWithdraw() {
+  const method = document.getElementById('wd-method').value;
+  const number = document.getElementById('wd-number').value.trim();
+  const amount = parseFloat(document.getElementById('wd-amount').value);
+
+  if (!method || !number || isNaN(amount)) {
+    showToast('সব ঘর সঠিকভাবে পূরণ করুন');
+    return;
   }
 
+  if (amount < 100) {
+    showToast('সর্বনিম্ন উইথড্র ৳১০০');
+    return;
+  }
+
+  if (!currentUser) {
+    showToast('আগে লগইন করুন');
+    return;
+  }
+
+  const { error } = await sbClient.rpc('protask_request_withdraw', {
+    p_method: method,
+    p_number: number,
+    p_amount: amount
+  });
+
+  if (error) {
+    showToast('Withdraw Request হয়নি: ' + error.message);
+    return;
+  }
+
+  showToast('Withdraw Request সফলভাবে জমা হয়েছে!');
+  document.getElementById('wd-number').value = '';
+  document.getElementById('wd-amount').value = '';
+  }
   // Profile, Support, Notice
-  function updateProfile() {
-    state.name = document.getElementById('prof-name').value.trim() || state.name;
-    state.phone = document.getElementById('prof-phone').value.trim() || state.phone;
-    saveState();
-    showToast('প্রোফাইল আপডেট হয়েছে!');
+  async function updateProfile() {
+  const name = document.getElementById('prof-name').value.trim();
+  const phone = document.getElementById('prof-phone').value.trim();
+
+  if (!currentUser) {
+    showToast('আগে লগইন করুন');
+    return;
   }
-  function sendSupport() {
-    const msg = document.getElementById('sup-msg').value.trim();
-    if (!msg) return showToast('সমস্যার বিবরণ লিখুন');
-    document.getElementById('sup-msg').value = '';
-    showToast('সাপোর্ট অনুরোধ পাঠানো হয়েছে!');
+
+  if (!name) {
+    showToast('আপনার নাম লিখুন');
+    return;
   }
+
+  const { error } = await sbClient
+    .from('protask_users')
+    .update({
+      name: name,
+      phone: phone,
+      updated_at: new Date().toISOString()
+    })
+    .eq('id', currentUser.id);
+
+  if (error) {
+    showToast('প্রোফাইল আপডেট হয়নি: ' + error.message);
+    return;
+  }
+
+  state.name = name;
+  state.phone = phone;
+
+  saveState();
+  showToast('প্রোফাইল সফলভাবে আপডেট হয়েছে!');
+  renderUI();
+  }
+  async function sendSupport() {
+  const name = document.getElementById('sup-name').value.trim();
+  const phone = document.getElementById('sup-phone').value.trim();
+  const message = document.getElementById('sup-msg').value.trim();
+
+  if (!message) {
+    showToast('সমস্যার বিবরণ লিখুন');
+    return;
+  }
+
+  if (!currentUser) {
+    showToast('আগে লগইন করুন');
+    return;
+  }
+
+  const { error } = await sbClient.rpc('protask_send_support', {
+    p_name: name,
+    p_phone: phone,
+    p_message: message
+  });
+
+  if (error) {
+    showToast('Support Request পাঠানো যায়নি: ' + error.message);
+    return;
+  }
+
+  document.getElementById('sup-msg').value = '';
+  showToast('Support Request সফলভাবে পাঠানো হয়েছে!');
+    }
   function updateNotice() {
     const txt = document.getElementById('admin-notice-input').value.trim();
     if (!txt) return;
