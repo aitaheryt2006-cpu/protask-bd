@@ -891,6 +891,50 @@
       <div style="font-size:13px; font-weight:700; color:var(--cyan);">Withdraw Requests</div>
       <div id="admin-wd-list" style="font-size:12.5px; color:#94a3b8; margin-top:8px;">কোনো পেন্ডিং উইথড্র নেই</div>
     </div>
+  
+    <!-- TASK MANAGEMENT -->
+    <div class="admin-card">
+      <div style="font-size:15px; font-weight:700; color:var(--cyan); margin-bottom:12px;">
+        <i class="fa-solid fa-list-check"></i> Task Management
+      </div>
+
+      <div class="form-group">
+        <input type="text" id="admin-task-title" class="form-control" placeholder="Task-এর নাম লিখুন">
+      </div>
+
+      <div class="form-group">
+        <textarea id="admin-task-description" class="form-control" placeholder="Task-এর বিস্তারিত নির্দেশনা লিখুন..." rows="3"></textarea>
+      </div>
+
+      <div class="form-group">
+        <input type="number" id="admin-task-reward" class="form-control" placeholder="Reward (৳)" min="1">
+      </div>
+
+      <button class="btn" onclick="createAdminTask()">
+        <i class="fa-solid fa-plus"></i> Create New Task
+      </button>
+    </div>
+
+    <div class="admin-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div style="font-size:14px; font-weight:700; color:var(--cyan);">All Tasks</div>
+        <button class="btn-sm" onclick="loadAdminTasks()">Refresh</button>
+      </div>
+      <div id="admin-task-list" style="font-size:12.5px; color:#94a3b8; margin-top:10px;">
+        Task লোড হচ্ছে...
+      </div>
+    </div>
+
+    <div class="admin-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div style="font-size:14px; font-weight:700; color:var(--cyan);">Task Submissions</div>
+        <button class="btn-sm" onclick="loadAdminSubmissions()">Refresh</button>
+      </div>
+      <div id="admin-submission-list" style="font-size:12.5px; color:#94a3b8; margin-top:10px;">
+        জমা দেওয়া উত্তর এখানে দেখা যাবে।
+      </div>
+    </div>
+  
   </section>
 
   <!-- Bottom Navigation -->
