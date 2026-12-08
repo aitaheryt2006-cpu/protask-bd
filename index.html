@@ -1093,6 +1093,75 @@ function showMarketplaceTab(tab) {
   if (tab === 'submissions') loadMyMarketplaceSubmissions();
 }
   
+// Load Available Marketplace Jobs
+async function loadMarketplaceJobs() {
+  const list = document.getElementById('marketplace-job-list');
+  list.textContent = 'Jobs লোড হচ্ছে...';
+
+  const { data, error } = await sbClient.rpc('protask_marketplace_get_jobs');
+
+  if (error) {
+    list.textContent = 'Jobs লোড হয়নি: ' + error.message;
+    return;
+  }
+
+  const jobs = Array.isArray(data) ? data : [];
+
+  if (!jobs.length) {
+    list.textContent = 'এখন কোনো Available Job নেই।';
+    return;
+  }
+
+  list.innerHTML = jobs.map(job => {
+    const slots = Number(job.slots || 0);
+
+    return `
+      <div class="req-item" style="margin-bottom:10px;">
+        <strong>${escapeAdminText(job.title)}</strong>
+        <p>${escapeAdminText(job.description)}</p>
+        <p>Reward: ৳${Number(job.reward).toFixed(2)}</p>
+        <p>Available Slots: ${slots}</p>
+        ${job.task_link ? `<p><a href="${escapeAdminText(job.task_link)}" target="_blank" rel="noopener noreferrer">Open Task Link</a></p>` : ''}
+        <button class="btn" ${slots <= 0 ? 'disabled' : ''}
+          onclick="submitMarketplaceJob(${Number(job.id)})">
+          Submit Job Proof
+        </button>
+      </div>
+    `;
+  }).join('');
+}
+  
+
+// Submit Job Proof
+async function submitMarketplaceJob(jobId) {
+  const proof = prompt('কাজের প্রমাণ লিখুন:');
+  if (!proof || !proof.trim()) return;
+
+  const proofLink = prompt('প্রমাণের Screenshot/Link দিন (না থাকলে ফাঁকা রাখুন):') || '';
+
+  const { data, error } = await sbClient.rpc(
+    'protask_marketplace_submit_job',
+    {
+      p_job_id: jobId,
+      p_proof_text: proof.trim(),
+      p_proof_link: proofLink.trim() || null
+    }
+  );
+
+  if (error) {
+    showToast('Submission হয়নি: ' + error.message);
+    return;
+  }
+
+  if (data?.success === false) {
+    showToast(data.message || 'Submission গ্রহণ করা যায়নি।');
+    return;
+  }
+
+  showToast('Job Proof সফলভাবে জমা হয়েছে!');
+  loadMarketplaceJobs();
+  }
+  
 
   function userStateKey() {
     return currentUser ? `protask_state_${currentUser.id}` : 'protask_state_guest';
