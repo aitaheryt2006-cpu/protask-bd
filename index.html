@@ -1377,6 +1377,39 @@ async function cancelMarketplaceJob(jobId) {
   showToast('Job Cancel হয়েছে। অব্যবহৃত Budget ফেরত দেওয়া হয়েছে।');
   loadMyMarketplaceJobs();
 }
+
+  
+async function loadMyMarketplaceSubmissions() {
+  const list = document.getElementById('marketplace-my-submission-list');
+  list.textContent = 'Submissions লোড হচ্ছে...';
+
+  const { data, error } = await sbClient.rpc(
+    'protask_marketplace_my_submissions'
+  );
+
+  if (error) {
+    list.textContent = 'Submissions লোড হয়নি: ' + error.message;
+    return;
+  }
+
+  const submissions = Array.isArray(data) ? data : [];
+
+  if (!submissions.length) {
+    list.textContent = 'আপনি এখনো কোনো Job জমা দেননি।';
+    return;
+  }
+
+  list.innerHTML = submissions.map(item => `
+    <div class="req-item" style="margin-bottom:12px;">
+      <strong>${escapeAdminText(item.title)}</strong>
+      <p>Reward: ৳${Number(item.reward).toFixed(2)}</p>
+      <p>Submission Status:
+        <strong>${escapeAdminText(item.status)}</strong>
+      </p>
+      <p>Submitted: ${new Date(item.created_at).toLocaleString('en-BD')}</p>
+    </div>
+  `).join('');
+}
   
   function userStateKey() {
     return currentUser ? `protask_state_${currentUser.id}` : 'protask_state_guest';
