@@ -1481,12 +1481,30 @@ function redeemPromo() {
   document.getElementById('sup-msg').value = '';
   showToast('Support Request সফলভাবে পাঠানো হয়েছে!');
     }
-  function updateNotice() {
-    const txt = document.getElementById('admin-notice-input').value.trim();
-    if (!txt) return;
-    document.getElementById('notice-text').textContent = txt;
-    showToast('নোটিশ আপডেট হয়েছে!');
+
+async function updateNotice() {
+  const txt = document.getElementById('admin-notice-input').value.trim();
+
+  if (!txt) {
+    showToast('নোটিশ লিখুন!');
+    return;
   }
+
+  try {
+    const { data, error } = await sbClient.rpc('protask_update_notice', {
+      p_notice: txt
+    });
+
+    if (error) throw error;
+
+    document.getElementById('notice-text').textContent = txt;
+    showToast('নোটিশ সফলভাবে সেভ হয়েছে!');
+  } catch (error) {
+    console.error('Notice update error:', error);
+    showToast('নোটিশ সেভ হয়নি: ' + error.message);
+  }
+
+
   function copyRef() {
     navigator.clipboard.writeText(document.getElementById('ref-link').textContent);
     showToast('রেফারেল লিংক কপি হয়েছে!');
