@@ -992,10 +992,16 @@
   
 <!-- Micro Job Marketplace -->
 <div id="view-marketplace" class="view">
-<div class="modal-card" style="width:100%;max-width:100%;min-height:100vh;max-height:none;overflow-y:auto;border-radius:0;">    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-      <h3>Micro Job Marketplace</h3>
-      <button onclick="closeMarketplace()" style="border:none;background:none;color:#f1f5f9;font-size:24px;">&times;</button>
-    </div>
+<div class="modal-card" style="width:100%;max-width:100%;min-height:100vh;max-height:none;overflow-y:auto;border-radius:0;">   
+<div style="display:flex;align-items:center;gap:14px;margin-bottom:24px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.12);">
+  <button onclick="closeMarketplace()" style="border:none;background:none;color:#f1f5f9;font-size:25px;">
+    <i class="fa-solid fa-arrow-left"></i>
+  </button>
+  <div>
+    <h2 style="margin:0;">Micro Job Marketplace</h2>
+    <p style="margin:4px 0 0;font-size:12px;color:#94a3b8;">Find Jobs • Publish Jobs • Earn Rewards</p>
+  </div>
+</div>
 
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:15px;">
       <button class="btn" onclick="showMarketplaceTab('jobs')">Available Jobs</button>
