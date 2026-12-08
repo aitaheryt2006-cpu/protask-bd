@@ -1507,7 +1507,7 @@ async function updateNotice() {
 
 
   function copyRef() {
-   
+
 async function loadGlobalNotice() {
   try {
     const { data, error } = await sbClient.rpc('protask_get_notice');
@@ -1524,12 +1524,16 @@ async function loadGlobalNotice() {
     console.error('Notice loading error:', error);
   }
 }
-    
-    navigator.clipboard.writeText(document.getElementById('ref-link').textContent);
-    showToast('রেফারেল লিংক কপি হয়েছে!');
-  }
 
-  restoreSession();
+function copyRef() {
+  navigator.clipboard.writeText(
+    document.getElementById('ref-link').textContent
+  );
+  showToast('রেফারেল লিংক কপি হয়েছে!');
+}
+
+restoreSession();
+
 </script>
 
 </body>
