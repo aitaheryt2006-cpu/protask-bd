@@ -347,8 +347,11 @@
 }
 
 .notice-bar marquee {
-    flex: 1;
+    display: block;
+    flex: 1 1 0;
+    width: 100%;
     min-width: 0;
+    white-space: nowrap;
 
 }
     /* Activation Banner */
@@ -711,7 +714,7 @@
 <div class="notice-bar">
     <i class="fa-solid fa-bullhorn" style="color:var(--cyan);"></i>
 
-    <marquee id="notice-text" direction="left" scrollamount="3">
+<marquee id="notice-text" direction="left" behavior="scroll" scrollamount="3" loop="infinite">
         🎉 ProTask BD-তে স্বাগতম! প্রতিদিন নতুন টাস্ক সম্পন্ন করুন, দক্ষতা বাড়ান এবং রেফারেলের মাধ্যমে আপনার কাজের সুযোগ আরও প্রসারিত করুন। আপনার প্রতিটি পদক্ষেপ হোক সফলতার পথে এক ধাপ! 🚀
     </marquee>
 </div>
