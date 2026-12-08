@@ -1351,6 +1351,33 @@ async function loadMyMarketplaceJobs() {
 }
   
 
+async function cancelMarketplaceJob(jobId) {
+  if (!confirm('আপনি কি সত্যিই এই Job Cancel করতে চান? অব্যবহৃত Budget Wallet-এ ফেরত যাবে।')) {
+    return;
+  }
+
+  const { data, error } = await sbClient.rpc(
+    'protask_marketplace_cancel_job',
+    { p_job_id: jobId }
+  );
+
+  if (error) {
+    showToast('Job Cancel হয়নি: ' + error.message);
+    return;
+  }
+
+  if (data?.success === false) {
+    showToast(data.message || 'Job Cancel করা যায়নি।');
+    return;
+  }
+
+  await initializeUser();
+  renderUI();
+
+  showToast('Job Cancel হয়েছে। অব্যবহৃত Budget ফেরত দেওয়া হয়েছে।');
+  loadMyMarketplaceJobs();
+}
+  
   function userStateKey() {
     return currentUser ? `protask_state_${currentUser.id}` : 'protask_state_guest';
   }
