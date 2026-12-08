@@ -1194,6 +1194,7 @@ async function loadAdminRequests() {
       document.getElementById('auth-screen').style.display = 'none';
       document.getElementById('app-shell').style.display = 'block';
       renderUI();
+      loadGlobalNotice();
     } catch (e) {
       showAuthMessage('প্রোফাইল লোড হয়নি: ' + e.message, 'error');
     }
@@ -1506,6 +1507,24 @@ async function updateNotice() {
 
 
   function copyRef() {
+   
+async function loadGlobalNotice() {
+  try {
+    const { data, error } = await sbClient.rpc('protask_get_notice');
+
+    if (error) throw error;
+
+    if (typeof data === 'string' && data.trim()) {
+      const notice = document.getElementById('notice-text');
+      if (notice) {
+        notice.textContent = data;
+      }
+    }
+  } catch (error) {
+    console.error('Notice loading error:', error);
+  }
+}
+    
     navigator.clipboard.writeText(document.getElementById('ref-link').textContent);
     showToast('রেফারেল লিংক কপি হয়েছে!');
   }
