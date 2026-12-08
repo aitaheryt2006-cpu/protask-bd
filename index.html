@@ -1036,7 +1036,7 @@ return;
         if (error) throw error;
         currentUser = data.user;
         await initializeUser();
-        await checkOwnerAccess();
+        checkOwnerAccess().catch(error => console.error('Admin check:', error));
       }
       document.getElementById('auth-screen').style.display = 'none';
       document.getElementById('app-shell').style.display = 'block';
