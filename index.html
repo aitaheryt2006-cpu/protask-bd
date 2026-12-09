@@ -1806,7 +1806,8 @@ return;
     }
   }
 
-  async function initializeUser(signupName = '') {
+  
+async function initializeUser(signupName = '') {
   const { data: profile, error } = await sbClient
     .from('protask_users')
     .select('*')
@@ -1842,9 +1843,7 @@ return;
     withdraws: []
   };
 
-  localStorage.setItem(userStateKey(), JSON.stringify(state));
-  }
-    const { data: withdrawData, error: withdrawError } =
+  const { data: withdrawData, error: withdrawError } =
     await sbClient.rpc('protask_my_withdraws');
 
   if (withdrawError) {
@@ -1854,15 +1853,19 @@ return;
   }
 
   localStorage.setItem(userStateKey(), JSON.stringify(state));
-  async function logoutUser() {
-    const { error } = await sbClient.auth.signOut();
-    if (error) return showToast(error.message);
-    currentUser = null;
-    document.getElementById('app-shell').style.display = 'none';
-    document.getElementById('auth-screen').style.display = 'flex';
-    setAuthMode('login');
-    showAuthMessage('আপনি সফলভাবে Logout করেছেন।', 'success');
-  }
+}
+
+async function logoutUser() {
+  const { error } = await sbClient.auth.signOut();
+  if (error) return showToast(error.message);
+
+  currentUser = null;
+  document.getElementById('app-shell').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'flex';
+  setAuthMode('login');
+  showAuthMessage('আপনি সফলভাবে Logout করেছেন।', 'success');
+}
+
   async function checkOwnerAccess() {
   const { data, error } = await sbClient.rpc('protask_is_admin');
 
