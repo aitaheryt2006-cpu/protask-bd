@@ -1306,8 +1306,11 @@ function submitMarketplaceJob(jobId) {
   modal.style.display = 'flex';
 }
 
-function closeMarketplaceProofModal()
-  
+
+function closeMarketplaceProofModal() {
+  document.getElementById('marketplace-proof-modal').style.display = 'none';
+}
+
 async function confirmMarketplaceProofSubmission() {
   const modal = document.getElementById('marketplace-proof-modal');
   const jobId = Number(modal.dataset.jobId);
@@ -1335,7 +1338,10 @@ async function confirmMarketplaceProofSubmission() {
     return;
   }
 
-  const submitButton = modal.querySelector('button[onclick="confirmMarketplaceProofSubmission()"]');
+  const submitButton = modal.querySelector(
+    'button[onclick="confirmMarketplaceProofSubmission()"]'
+  );
+
   submitButton.disabled = true;
   submitButton.textContent = 'Uploading...';
 
@@ -1353,14 +1359,12 @@ async function confirmMarketplaceProofSubmission() {
       .from('marketplace-proofs')
       .getPublicUrl(filePath);
 
-    const proofLink = urlData.publicUrl;
-
     const { data, error } = await sbClient.rpc(
       'protask_marketplace_submit_job',
       {
         p_job_id: jobId,
         p_proof_text: proofText,
-        p_proof_link: proofLink
+        p_proof_link: urlData.publicUrl
       }
     );
 
@@ -1381,38 +1385,7 @@ async function confirmMarketplaceProofSubmission() {
     submitButton.textContent = 'Submit Proof';
   }
 }
-  
-{
-  document.getElementById('marketplace-proof-modal').style.display = 'none';
-}
 
-  const proof = prompt('কাজের প্রমাণ লিখুন:');
-  if (!proof || !proof.trim()) return;
-
-  const proofLink = prompt('প্রমাণের Screenshot/Link দিন (না থাকলে ফাঁকা রাখুন):') || '';
-
-  const { data, error } = await sbClient.rpc(
-    'protask_marketplace_submit_job',
-    {
-      p_job_id: jobId,
-      p_proof_text: proof.trim(),
-      p_proof_link: proofLink.trim() || null
-    }
-  );
-
-  if (error) {
-    showToast('Submission হয়নি: ' + error.message);
-    return;
-  }
-
-  if (data?.success === false) {
-    showToast(data.message || 'Submission গ্রহণ করা যায়নি।');
-    return;
-  }
-
-  showToast('Job Proof সফলভাবে জমা হয়েছে!');
-  loadMarketplaceJobs();
-  }
   
 function updateMarketplaceBudget() {
   const reward = Number(document.getElementById('mp-reward').value || 0);
