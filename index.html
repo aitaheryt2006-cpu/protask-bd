@@ -1844,6 +1844,16 @@ return;
 
   localStorage.setItem(userStateKey(), JSON.stringify(state));
   }
+    const { data: withdrawData, error: withdrawError } =
+    await sbClient.rpc('protask_my_withdraws');
+
+  if (withdrawError) {
+    console.error('Withdraw History Error:', withdrawError.message);
+  } else {
+    state.withdraws = withdrawData || [];
+  }
+
+  localStorage.setItem(userStateKey(), JSON.stringify(state));
   async function logoutUser() {
     const { error } = await sbClient.auth.signOut();
     if (error) return showToast(error.message);
