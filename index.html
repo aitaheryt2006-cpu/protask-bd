@@ -275,11 +275,18 @@
       animation: fadeIn 0.2s ease;
     }
     .view.active { display: block; }
-    #view-marketplace {
+#view-marketplace {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
   padding: 0;
   width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
   box-sizing: border-box;
-    }
+  background: #0b1220;
+}
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(5px); }
       to { opacity: 1; transform: translateY(0); }
