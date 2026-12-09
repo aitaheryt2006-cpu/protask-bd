@@ -2072,7 +2072,9 @@ async function loadAdminRequests() {
       <div>
         <strong>${escapeAdminText(w.name || w.user_id)}</strong><br>
         ${escapeAdminText(w.method)}: ${escapeAdminText(w.number)}<br>
-        Amount: ৳${escapeAdminText(w.amount)}
+        Requested: ৳${Number(w.amount || 0).toFixed(2)}<br>
+Fee (10%): ৳${Number(w.fee || 0).toFixed(2)}<br>
+Net Payable: ৳${Number(w.net_amount || 0).toFixed(2)}
       </div>
       <div style="margin-top:8px;">
         Status: <strong>${escapeAdminText(w.status)}</strong>
