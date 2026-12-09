@@ -1583,6 +1583,22 @@ async function loadMyMarketplaceSubmissions() {
       <p>Submission Status:
         <strong>${escapeAdminText(item.status)}</strong>
       </p>
+      <p>Proof: ${escapeAdminText(item.proof_text || 'N/A')}</p>
+
+${item.proof_link ? `
+  <div style="margin:12px 0;">
+    <p><strong>Your Uploaded Screenshot:</strong></p>
+    <a href="${escapeAdminText(item.proof_link)}"
+       target="_blank" rel="noopener noreferrer">
+      <img
+        src="${escapeAdminText(item.proof_link)}"
+        alt="Your Job Proof"
+        loading="lazy"
+        style="width:100%;max-width:350px;max-height:320px;object-fit:contain;border-radius:12px;border:1px solid rgba(255,255,255,0.15);background:#0b1220;"
+      >
+    </a>
+  </div>
+` : ''}
       <p>Submitted: ${new Date(item.created_at).toLocaleString('en-BD')}</p>
     </div>
   `).join('');
