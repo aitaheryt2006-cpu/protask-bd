@@ -1136,7 +1136,7 @@ async function loadMarketplaceJobs() {
   }
 
   list.innerHTML = jobs.map(job => {
-    const slots = Number(job.slots || 0);
+    const slots = Number(job.available_slots || 0);
 
     return `
       <div class="req-item" style="margin-bottom:10px;">
