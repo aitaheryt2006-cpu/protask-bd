@@ -1499,12 +1499,14 @@ function updateMarketplaceBudget() {
 }
   
 async function loadMyMarketplaceJobs() {
-const list = document.getElementById('marketplace-myjob-list');
+const list = document.getElementById('marketplace-my-submission-list');
 
 if (String(state.status || '').toLowerCase() !== 'active') {
-  list.textContent = '🔒 My Jobs দেখতে হলে প্রথমে আপনার Account Active করতে হবে।';
+  list.textContent = '🔒 My Submissions দেখতে হলে প্রথমে আপনার Account Active করতে হবে।';
   return;
 }
+
+list.textContent = 'Submissions লোড হচ্ছে...';
 
 list.textContent = 'আপনার Jobs লোড হচ্ছে...';
   const { data, error } = await sbClient.rpc(
@@ -1569,9 +1571,14 @@ async function cancelMarketplaceJob(jobId) {
 
   
 async function loadMyMarketplaceSubmissions() {
-  const list = document.getElementById('marketplace-my-submission-list');
-  list.textContent = 'Submissions লোড হচ্ছে...';
+  const list = document.getElementById('marketplace-review-list');
 
+if (String(state.status || '').toLowerCase() !== 'active') {
+  list.textContent = '🔒 Review Job Submissions ব্যবহার করতে হলে প্রথমে আপনার Account Active করতে হবে।';
+  return;
+}
+
+list.textContent = 'Review Submissions লোড হচ্ছে...';
   const { data, error } = await sbClient.rpc(
     'protask_marketplace_my_submissions'
   );
