@@ -1008,6 +1008,7 @@
       <button class="btn" onclick="showMarketplaceTab('publish')">Publish Job</button>
       <button class="btn" onclick="showMarketplaceTab('myjobs')">My Jobs</button>
       <button class="btn" onclick="showMarketplaceTab('submissions')">My Submissions</button>
+  <button class="btn" onclick="showMarketplaceTab('review')">Review Submissions</button>
     </div>
 
     <div id="marketplace-jobs">
@@ -1048,7 +1049,13 @@
     </div>
   </div>
 </div>
-  
+  <div id="marketplace-review" style="display:none;">
+  <h4>Review Job Submissions</h4>
+  <button class="btn" onclick="loadPublisherSubmissions()">Refresh</button>
+  <div id="marketplace-review-list" style="margin-top:12px;">
+    Submissions লোড হচ্ছে...
+  </div>
+  </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
