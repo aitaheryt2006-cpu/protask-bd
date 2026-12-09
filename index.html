@@ -1436,37 +1436,39 @@ async function publishMarketplaceJob() {
   }
 
   const { data, error } = await sbClient.rpc(
-    'protask_marketplace_create_job',
+  let result = await sbClient.rpc(
+  'protask_marketplace_update_pending_proof',
+  {
+    p_job_id: jobId,
+    p_proof_text: proofText,
+    p_proof_link: proofLink
+  }
+);
+
+// Pending Submission না থাকলে নতুন Submission তৈরি করবে
+if (
+  result.error &&
+  result.error.message.includes('Pending Submission পাওয়া যায়নি')
+) {
+  result = await sbClient.rpc(
+    'protask_marketplace_submit_job',
     {
-      p_title: title,
-      p_description: description,
-      p_task_link: taskLink || null,
-      p_reward: reward,
-      p_worker_limit: workerLimit
+      p_job_id: jobId,
+      p_proof_text: proofText,
+      p_proof_link: proofLink
     }
   );
+}
 
-  if (error) {
-    showToast('Job প্রকাশ হয়নি: ' + error.message);
-    return;
-  }
+const { data, error } = result;
 
-  if (data?.success === false) {
-    showToast(data.message || 'Job প্রকাশ করা যায়নি।');
-    return;
-  }
+if (error) throw error;
 
-  state.balance = Number(data.remaining_balance ?? (state.balance - totalBudget));
-  renderUI();
+if (data?.success === false) {
+  throw new Error(data.message || 'Submission গ্রহণ করা যায়নি।');
+}
 
-  document.getElementById('mp-title').value = '';
-  document.getElementById('mp-description').value = '';
-  document.getElementById('mp-link').value = '';
-  document.getElementById('mp-reward').value = '';
-  document.getElementById('mp-limit').value = '';
-  updateMarketplaceBudget();
-
-  showToast('Job সফলভাবে প্রকাশ হয়েছে!');
+showToast('Screenshot ও Proof সফলভাবে জমা হয়েছে!');
   showMarketplaceTab('myjobs');
                         }
   
