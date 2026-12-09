@@ -1831,7 +1831,9 @@ async function openAdminPanel() {
   }
 
   switchView('admin');
-  await loadAdminRequests();
+await loadAdminRequests();
+await loadAdminMarketplaceJobs();
+await loadAdminMarketplaceSubmissions();
 }
 function escapeAdminText(value) {
   return String(value ?? '').replace(/[&<>"']/g, ch => ({
@@ -1842,7 +1844,103 @@ function escapeAdminText(value) {
     "'": '&#39;'
   }[ch]));
 }
+async function loadAdminMarketplaceJobs() {
+  const list = document.getElementById('admin-marketplace-jobs');
+  if (!list) return;
 
+  list.textContent = 'Marketplace Jobs লোড হচ্ছে...';
+
+  const { data, error } = await sbClient.rpc(
+    'protask_admin_marketplace_jobs'
+  );
+
+  if (error) {
+    list.textContent = 'Jobs লোড করা যায়নি: ' + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    list.textContent = 'কোনো Marketplace Job পাওয়া যায়নি।';
+    return;
+  }
+
+  list.innerHTML = data.map(job => `
+    <div class="admin-card" style="margin-top:10px;">
+      <b>${escapeAdminText(job.title)}</b>
+      <p>Publisher: ${escapeAdminText(job.publisher_name)}</p>
+      <p>Reward: ৳${Number(job.reward).toFixed(2)}</p>
+      <p>Workers: ${job.approved_count}/${job.worker_limit}</p>
+      <p>Total Budget: ৳${Number(job.total_budget).toFixed(2)}</p>
+      <p>Remaining: ৳${Number(job.remaining_budget).toFixed(2)}</p>
+      <p>Status: ${escapeAdminText(job.status)}</p>
+      ${job.status === 'Active' ? `
+        <button class="btn"
+          style="background:#dc2626;color:white;"
+          onclick="adminCancelMarketplaceJob(${Number(job.job_id)})">
+          Cancel & Refund
+        </button>
+      ` : ''}
+    </div>
+  `).join('');
+}
+
+async function loadAdminMarketplaceSubmissions() {
+  const list = document.getElementById('admin-marketplace-submissions');
+  if (!list) return;
+
+  list.textContent = 'Submissions লোড হচ্ছে...';
+
+  const { data, error } = await sbClient.rpc(
+    'protask_admin_marketplace_submissions'
+  );
+
+  if (error) {
+    list.textContent = 'Submissions লোড করা যায়নি: ' + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    list.textContent = 'কোনো Submission পাওয়া যায়নি।';
+    return;
+  }
+
+  list.innerHTML = data.map(item => `
+    <div class="admin-card" style="margin-top:10px;">
+      <b>${escapeAdminText(item.job_title)}</b>
+      <p>Worker: ${escapeAdminText(item.worker_name)}</p>
+      <p>Reward: ৳${Number(item.reward).toFixed(2)}</p>
+      <p>Status: ${escapeAdminText(item.submission_status)}</p>
+      <p>Proof: ${escapeAdminText(item.proof_text)}</p>
+      ${item.proof_link ? `
+        <a href="${escapeAdminText(item.proof_link)}"
+          target="_blank" rel="noopener noreferrer">
+          View Screenshot / Proof
+        </a>
+      ` : ''}
+    </div>
+  `).join('');
+}
+
+async function adminCancelMarketplaceJob(jobId) {
+  if (!confirm('এই Job Cancel করে অবশিষ্ট টাকা Publisher-কে ফেরত দিতে চান?')) {
+    return;
+  }
+
+  const { data, error } = await sbClient.rpc(
+    'protask_admin_cancel_marketplace_job',
+    { p_job_id: Number(jobId) }
+  );
+
+  if (error) {
+    showToast('Cancel করা যায়নি: ' + error.message);
+    return;
+  }
+
+  showToast('Job Cancel হয়েছে এবং অবশিষ্ট টাকা Refund হয়েছে।');
+
+  await loadAdminMarketplaceJobs();
+  await loadAdminMarketplaceSubmissions();
+  }
 async function loadAdminRequests() {
   const payList = document.getElementById('admin-pay-list');
   const wdList = document.getElementById('admin-wd-list');
