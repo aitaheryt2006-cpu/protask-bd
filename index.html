@@ -1178,7 +1178,25 @@ window.addEventListener('unhandledrejection', function(event) {
     const banner = document.getElementById('entry-banner');
     if (banner) banner.classList.remove('open');
   }
+function setAuthMode(mode) {
+  authMode = mode;
 
+  document.getElementById('auth-login-tab').classList.toggle('active', mode === 'login');
+  document.getElementById('auth-signup-tab').classList.toggle('active', mode === 'signup');
+
+  document.getElementById('auth-name-wrap').style.display =
+    mode === 'signup' ? 'block' : 'none';
+
+  document.getElementById('auth-submit').textContent =
+    mode === 'signup' ? 'Registration করুন' : 'Login করুন';
+
+  document.getElementById('auth-password').setAttribute(
+    'autocomplete',
+    mode === 'signup' ? 'new-password' : 'current-password'
+  );
+
+  showAuthMessage('', '');
+}
   // Supabase Auth + per-user dashboard state
   const SUPABASE_URL = "https://mgzyzwicslmbttlnymyg.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_ZPnLysPuRsfUDzVbYtM3dA_CoSP5GaI";
