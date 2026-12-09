@@ -1576,6 +1576,13 @@ ${item.proof_link ? `
   </div>
 ` : ''}
       <p>Submitted: ${new Date(item.created_at).toLocaleString('en-BD')}</p>
+      ${item.status === 'Pending' ? `
+  <button class="btn"
+    style="margin-top:10px;background:#06b6d4;color:#04101f;"
+    onclick="submitMarketplaceJob(${Number(item.job_id)})">
+    <i class="fa-solid fa-pen"></i> Update Proof
+  </button>
+` : ''}
     </div>
   `).join('');
 }
