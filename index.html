@@ -2180,11 +2180,10 @@ async function submitPayment() {
 
   // Tasks Logic
 async function openTaskModal(type) {
-  if (String(state.status || '').toLowerCase() !== 'active') {
-    showToast('আগে অ্যাকাউন্ট Active করুন!');
-    openPayModal();
-    return;
-  }
+if (String(state.status || '').toLowerCase() !== 'active') {
+  showToast('🔒 এই Job ব্যবহার করতে হলে প্রথমে আপনার Account Active করতে হবে।');
+  return;
+}
 
   showToast('Job লোড হচ্ছে...');
 
