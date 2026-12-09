@@ -2218,21 +2218,20 @@ if (state.withdraws.length === 0) {
     }
 
     // Render Admin Withdraws
-    const adminWd = document.getElementById('admin-wd-list');
-    if (state.withdraws.length === 0) {
-      adminWd.innerHTML = 'কোনো পেন্ডিং উইথড্র নেই';
-    } else {
-      adminWd.innerHTML = state.withdraws.map((w, idx) => `
-        <div class="req-item">
-          <div><strong>${w.method}</strong>: ${w.number} | Amount: <span style="color:#22d3ee">৳${w.amount}</span></div>
-          <div style="margin-top:8px; display:flex; justify-content:space-between; align-items:center;">
-            <span>Status: <strong>${w.status}</strong></span>
-            ${w.status === 'Pending' ? `<button class="btn-sm" style="background:#06b6d4; color:#04101f;" onclick="approveWithdraw(${idx})">Mark Paid</button>` : ''}
-          </div>
-        </div>
-      `).join('');
-    }
-  }
+const adminWd = document.getElementById('admin-wd-list');
+if (state.withdraws.length === 0) {
+  adminWd.innerHTML = 'কোনো পেন্ডিং উইথড্র নেই';
+} else {
+  adminWd.innerHTML = state.withdraws.map((w, idx) => `
+    <div class="req-item">
+      <div><strong>${w.method}</strong>: ${w.number} | Amount: <span style="color:#22d3ee">৳${w.amount}</span></div>
+      <div style="margin-top:8px; display:flex; justify-content:space-between; align-items:center;">
+        <span>Status: <strong>${w.status}</strong></span>
+        ${w.status === 'Pending' ? `<button class="btn-sm" style="background:#06b6d4; color:#04101f;" onclick="approveWithdraw(${idx})">Mark Paid</button>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
 
   // Payment Gateway Logic
   function openPayModal() {
