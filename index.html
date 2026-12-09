@@ -1515,8 +1515,8 @@ async function reviewMarketplaceSubmission(submissionId, decision) {
     : 'Submission Rejected হয়েছে।'
   );
 
-  loadPublisherSubmissions();
-  }
+    await loadPublisherSubmissions();
+}
   
   function userStateKey() {
     return currentUser ? `protask_state_${currentUser.id}` : 'protask_state_guest';
