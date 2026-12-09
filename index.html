@@ -2082,7 +2082,12 @@ Net Payable: ৳${Number(w.net_amount || 0).toFixed(2)}
           <button class="btn-sm"
             onclick="approveWithdraw(${Number(w.id)})">
             Mark Paid
-          </button>` : ''}
+          </button>
+          <button class="btn-sm"
+  style="background:#dc3545;"
+  onclick="rejectWithdraw(${Number(w.id)})">
+  Reject & Refund
+</button>` : ''}
       </div>
     </div>
   `).join('') : 'কোনো Withdraw Request নেই।';
