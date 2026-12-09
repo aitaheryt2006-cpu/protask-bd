@@ -1927,6 +1927,7 @@ async function loadAdminMarketplaceJobs() {
   `).join('');
 }
 
+
 async function loadAdminMarketplaceSubmissions() {
   const list = document.getElementById('admin-marketplace-submissions');
   if (!list) return;
@@ -1950,19 +1951,65 @@ async function loadAdminMarketplaceSubmissions() {
   list.innerHTML = data.map(item => `
     <div class="admin-card" style="margin-top:10px;">
       <b>${escapeAdminText(item.job_title)}</b>
+      <p>Submission ID: ${Number(item.submission_id)}</p>
       <p>Worker: ${escapeAdminText(item.worker_name)}</p>
       <p>Reward: ৳${Number(item.reward).toFixed(2)}</p>
       <p>Status: ${escapeAdminText(item.submission_status)}</p>
       <p>Proof: ${escapeAdminText(item.proof_text)}</p>
+
       ${item.proof_link ? `
-        <a href="${escapeAdminText(item.proof_link)}"
-          target="_blank" rel="noopener noreferrer">
-          View Screenshot / Proof
-        </a>
+        <div style="margin:12px 0;">
+          <a href="${escapeAdminText(item.proof_link)}"
+             target="_blank" rel="noopener noreferrer">
+            View Screenshot / Proof
+          </a>
+        </div>
+      ` : '<p>কোনো Screenshot নেই।</p>'}
+
+      ${String(item.submission_status).toLowerCase() === 'pending' ? `
+        <button class="btn"
+          onclick="adminReviewMarketplaceSubmission(${Number(item.submission_id)}, 'Approved')">
+          Approve
+        </button>
+
+        <button class="btn-sm"
+          onclick="adminReviewMarketplaceSubmission(${Number(item.submission_id)}, 'Rejected')">
+          Reject
+        </button>
       ` : ''}
     </div>
   `).join('');
 }
+
+// Admin Review Submission
+async function adminReviewMarketplaceSubmission(submissionId, decision) {
+  const { data, error } = await sbClient.rpc(
+    'protask_marketplace_review_submission',
+    {
+      p_submission_id: submissionId,
+      p_decision: decision
+    }
+  );
+
+  if (error) {
+    showToast('Review হয়নি: ' + error.message);
+    return;
+  }
+
+  if (!data || !data.success) {
+    showToast('Review সফল হয়নি।');
+    return;
+  }
+
+  showToast(
+    decision + ' সফল! Reward: ৳' +
+    Number(data.reward).toFixed(2)
+  );
+
+  await loadAdminMarketplaceSubmissions();
+  await loadAdminMarketplaceJobs();
+}
+
 
 async function adminCancelMarketplaceJob(jobId) {
   if (!confirm('এই Job Cancel করে অবশিষ্ট টাকা Publisher-কে ফেরত দিতে চান?')) {
