@@ -2235,6 +2235,10 @@ async function submitPayment() {
 }
   // Tasks Logic
 async function openTaskModal(type) {
+    if (!['math', 'quiz', 'typing', 'pro'].includes(type)) {
+    showToast('Invalid Job Type!');
+    return;
+    }
 if (String(state.status || '').toLowerCase() !== 'active') {
   showToast('🔒 এই Job ব্যবহার করতে হলে প্রথমে আপনার Account Active করতে হবে।');
   return;
