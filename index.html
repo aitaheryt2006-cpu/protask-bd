@@ -2092,6 +2092,24 @@ Net Payable: ৳${Number(w.net_amount || 0).toFixed(2)}
     </div>
   `).join('') : 'কোনো Withdraw Request নেই।';
   }
+  async function rejectWithdraw(id) {
+  if (!confirm('এই Withdraw Reject করে সম্পূর্ণ টাকা ফেরত দিতে চান?')) {
+    return;
+  }
+
+  const { error } = await sbClient.rpc(
+    'protask_admin_reject_withdraw',
+    { p_withdraw_id: id }
+  );
+
+  if (error) {
+    showToast('Reject হয়নি: ' + error.message);
+    return;
+  }
+
+  showToast('Withdraw Rejected এবং সম্পূর্ণ টাকা ফেরত দেওয়া হয়েছে!');
+  await loadAdminRequests();
+  }
   async function restoreSession() {
     const { data, error } = await sbClient.auth.getSession();
     if (error) return showAuthMessage(error.message, 'error');
