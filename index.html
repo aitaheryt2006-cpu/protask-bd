@@ -2179,12 +2179,11 @@ async function submitPayment() {
 }
 
   // Tasks Logic
-  function openTaskModal(type) {
-    if (type === 'pro' && state.status !== 'active') {
-      showToast('Pro Job-এর জন্য অ্যাকাউন্ট অ্যাক্টিভ করুন!');
-      openPayModal();
-      return;
-    }
+if (String(state.status || '').toLowerCase() !== 'active') {
+  showToast('যেকোনো Job করতে আগে অ্যাকাউন্ট অ্যাক্টিভ করুন!');
+  openPayModal();
+  return;
+}
     if (type === 'math') {
       const a = Math.floor(Math.random() * 20) + 5;
       const b = Math.floor(Math.random() * 15) + 3;
