@@ -2171,17 +2171,35 @@ Net Payable: ৳${Number(w.net_amount || 0).toFixed(2)}
 banner.innerHTML = '<h4><i class="fa-solid fa-lock"></i> Account Not Activated</h4><p style="font-size:12.5px; margin-top:3px;">Pro Job সহ সব Job ব্যবহার করতে প্রথমে আপনার Account Active করুন।</p>';    }
 
     // Render Withdraw History
-    const wdHist = document.getElementById('wd-history');
-    if (state.withdraws.length === 0) {
-      wdHist.innerHTML = 'কোনো লেনদেন নেই';
-    } else {
-      wdHist.innerHTML = state.withdraws.map(w => `
-        <div style="padding:8px 0; border-bottom:1px solid #1e293b; display:flex; justify-content:space-between;">
-          <span>${w.method} (${w.number}) - ৳${w.amount}</span>
-          <strong style="color:${w.status==='Approved'?'#22d3ee':'#fbbf24'}">${w.status}</strong>
-        </div>
-      `).join('');
-    }
+const wdHist = document.getElementById('wd-history');
+
+if (state.withdraws.length === 0) {
+  wdHist.innerHTML = 'কোনো লেনদেন নেই';
+} else {
+  wdHist.innerHTML = state.withdraws.map(w => `
+    <div style="padding:12px 0; border-bottom:1px solid #1e293b;">
+
+      <div style="font-weight:700;">
+        ${w.method} (${w.number})
+      </div>
+
+      <div style="font-size:12px; margin-top:5px;">
+        Requested: ৳${Number(w.amount || 0).toFixed(2)}<br>
+        Fee (10%): ৳${Number(w.fee || 0).toFixed(2)}<br>
+        Net Payable: ৳${Number(w.net_amount || 0).toFixed(2)}
+      </div>
+
+      <div style="margin-top:7px;">
+        Status:
+        <strong style="color:${
+          w.status === 'Approved' ? '#22d3ee' :
+          w.status === 'Rejected' ? '#ef4444' : '#fbbf24'
+        }">${w.status}</strong>
+      </div>
+
+    </div>
+  `).join('');
+}
 
     // Render Admin Payments
     const payList = document.getElementById('admin-pay-list');
