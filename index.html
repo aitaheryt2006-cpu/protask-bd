@@ -1068,6 +1068,59 @@
   </div>
   
   </div>
+  
+<!-- Marketplace Proof Upload Modal -->
+<div id="marketplace-proof-modal"
+     style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.85);align-items:center;justify-content:center;padding:16px;box-sizing:border-box;">
+
+  <div style="width:100%;max-width:480px;max-height:90vh;overflow-y:auto;background:#111c32;border:1px solid rgba(255,255,255,0.12);border-radius:18px;padding:20px;box-sizing:border-box;color:#fff;">
+
+    <h3 style="margin-top:0;">Submit Job Proof</h3>
+
+    <label style="display:block;margin-bottom:10px;">
+      Screenshot Upload
+    </label>
+
+    <input
+      type="file"
+      id="mp-proof-image"
+      accept="image/*"
+      style="width:100%;padding:12px;background:#1e293b;color:white;border-radius:10px;box-sizing:border-box;"
+      onchange="document.getElementById('mp-proof-file-name').textContent=this.files[0]?.name || 'কোনো Screenshot নির্বাচন করা হয়নি';"
+    >
+
+    <p id="mp-proof-file-name"
+       style="font-size:12px;color:#94a3b8;">
+      কোনো Screenshot নির্বাচন করা হয়নি
+    </p>
+
+    <label style="display:block;margin:16px 0 8px;">
+      কাজের প্রমাণ লিখুন
+    </label>
+
+    <textarea
+      id="mp-proof-text"
+      class="form-control"
+      rows="5"
+      placeholder="আপনি কীভাবে কাজটি সম্পন্ন করেছেন লিখুন..."
+      style="width:100%;box-sizing:border-box;"
+    ></textarea>
+
+    <button class="btn"
+            style="width:100%;margin-top:16px;"
+            onclick="confirmMarketplaceProofSubmission()">
+      Submit Proof
+    </button>
+
+    <button class="btn-sm"
+            style="width:100%;margin-top:10px;"
+            onclick="closeMarketplaceProofModal()">
+      Cancel
+    </button>
+
+  </div>
+</div>
+  
 </div>
   
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1253,7 +1306,83 @@ function submitMarketplaceJob(jobId) {
   modal.style.display = 'flex';
 }
 
-function closeMarketplaceProofModal() {
+function closeMarketplaceProofModal()
+  
+async function confirmMarketplaceProofSubmission() {
+  const modal = document.getElementById('marketplace-proof-modal');
+  const jobId = Number(modal.dataset.jobId);
+  const proofText = document.getElementById('mp-proof-text').value.trim();
+  const imageInput = document.getElementById('mp-proof-image');
+  const file = imageInput.files[0];
+
+  if (!proofText) {
+    showToast('কাজের প্রমাণ লিখুন।');
+    return;
+  }
+
+  if (!file) {
+    showToast('কাজের Screenshot Upload করুন।');
+    return;
+  }
+
+  if (!file.type.startsWith('image/')) {
+    showToast('শুধু Image Upload করা যাবে।');
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    showToast('ছবির সাইজ সর্বোচ্চ 5 MB হতে পারবে।');
+    return;
+  }
+
+  const submitButton = modal.querySelector('button[onclick="confirmMarketplaceProofSubmission()"]');
+  submitButton.disabled = true;
+  submitButton.textContent = 'Uploading...';
+
+  try {
+    const fileExt = file.name.split('.').pop().toLowerCase();
+    const filePath = `${currentUser.id}/${jobId}_${Date.now()}.${fileExt}`;
+
+    const { error: uploadError } = await sbClient.storage
+      .from('marketplace-proofs')
+      .upload(filePath, file, { contentType: file.type });
+
+    if (uploadError) throw uploadError;
+
+    const { data: urlData } = sbClient.storage
+      .from('marketplace-proofs')
+      .getPublicUrl(filePath);
+
+    const proofLink = urlData.publicUrl;
+
+    const { data, error } = await sbClient.rpc(
+      'protask_marketplace_submit_job',
+      {
+        p_job_id: jobId,
+        p_proof_text: proofText,
+        p_proof_link: proofLink
+      }
+    );
+
+    if (error) throw error;
+
+    if (data?.success === false) {
+      throw new Error(data.message || 'Submission গ্রহণ করা যায়নি।');
+    }
+
+    showToast('Screenshot ও Proof সফলভাবে জমা হয়েছে!');
+    closeMarketplaceProofModal();
+    await loadMarketplaceJobs();
+
+  } catch (error) {
+    showToast('Submission হয়নি: ' + error.message);
+  } finally {
+    submitButton.disabled = false;
+    submitButton.textContent = 'Submit Proof';
+  }
+}
+  
+{
   document.getElementById('marketplace-proof-modal').style.display = 'none';
 }
 
