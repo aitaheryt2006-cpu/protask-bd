@@ -1088,16 +1088,19 @@ function closeMarketplace() {
   switchView('home');
 }
 function showMarketplaceTab(tab) {
-  const tabs = ['jobs', 'publish', 'myjobs', 'submissions'];
+  const tabs = ['jobs', 'publish', 'myjobs', 'submissions', 'review'];
 
   tabs.forEach(name => {
-    document.getElementById('marketplace-' + name).style.display =
-      name === tab ? 'block' : 'none';
+    const section = document.getElementById('marketplace-' + name);
+    if (section) {
+      section.style.display = name === tab ? 'block' : 'none';
+    }
   });
 
   if (tab === 'jobs') loadMarketplaceJobs();
   if (tab === 'myjobs') loadMyMarketplaceJobs();
   if (tab === 'submissions') loadMyMarketplaceSubmissions();
+  if (tab === 'review') loadPublisherSubmissions();
 }
   
 // Load Available Marketplace Jobs
@@ -1417,6 +1420,90 @@ async function loadMyMarketplaceSubmissions() {
     </div>
   `).join('');
 }
+  
+// Load Publisher Job Submissions
+async function loadPublisherSubmissions() {
+  const list = document.getElementById('marketplace-review-list');
+  list.textContent = 'Review Submissions লোড হচ্ছে...';
+
+  const { data, error } = await sbClient.rpc(
+    'protask_marketplace_get_submissions'
+  );
+
+  if (error) {
+    list.textContent = 'Submissions লোড হয়নি: ' + error.message;
+    return;
+  }
+
+  const submissions = Array.isArray(data) ? data : [];
+
+  if (!submissions.length) {
+    list.textContent = 'আপনার Job-এ এখনো কোনো Submission আসেনি।';
+    return;
+  }
+
+  list.innerHTML = submissions.map(item => `
+    <div class="req-item" style="margin-bottom:12px;">
+      <strong>${escapeAdminText(item.job_title)}</strong>
+      <p>Worker: ${escapeAdminText(item.worker_name)}</p>
+      <p>Email: ${escapeAdminText(item.worker_email || 'N/A')}</p>
+      <p>Reward: ৳${Number(item.reward).toFixed(2)}</p>
+      <p>Proof: ${escapeAdminText(item.proof_text)}</p>
+      ${item.proof_link ? `
+        <p>
+          <a href="${escapeAdminText(item.proof_link)}"
+             target="_blank" rel="noopener noreferrer">
+            View Proof Link
+          </a>
+        </p>
+      ` : ''}
+      <p>Status: <strong>${escapeAdminText(item.submission_status)}</strong></p>
+
+      ${item.submission_status === 'Pending' ? `
+        <button class="btn" onclick="reviewMarketplaceSubmission(${Number(item.submission_id)}, 'Approved')">
+          Approve
+        </button>
+        <button class="btn-sm" onclick="reviewMarketplaceSubmission(${Number(item.submission_id)}, 'Rejected')">
+          Reject
+        </button>
+      ` : ''}
+    </div>
+  `).join('');
+}
+
+// Approve or Reject Submission
+async function reviewMarketplaceSubmission(submissionId, decision) {
+  const action = decision === 'Approved' ? 'Approve' : 'Reject';
+
+  if (!confirm(`আপনি কি এই Submission ${action} করতে চান?`)) {
+    return;
+  }
+
+  const { data, error } = await sbClient.rpc(
+    'protask_marketplace_review_submission',
+    {
+      p_submission_id: submissionId,
+      p_decision: decision
+    }
+  );
+
+  if (error) {
+    showToast('Review হয়নি: ' + error.message);
+    return;
+  }
+
+  if (data?.success === false) {
+    showToast(data.message || 'Review করা যায়নি।');
+    return;
+  }
+
+  showToast(decision === 'Approved'
+    ? 'Submission Approved! Worker Reward পেয়েছে।'
+    : 'Submission Rejected হয়েছে।'
+  );
+
+  loadPublisherSubmissions();
+  }
   
   function userStateKey() {
     return currentUser ? `protask_state_${currentUser.id}` : 'protask_state_guest';
