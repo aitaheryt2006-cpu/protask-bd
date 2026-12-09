@@ -1230,8 +1230,33 @@ async function publishMarketplaceJob() {
   
   
 
-// Submit Job Proof
-async function submitMarketplaceJob(jobId) {
+
+// Open Job Proof Upload Form
+function submitMarketplaceJob(jobId) {
+  if (!currentUser) {
+    showToast('আগে Login করুন।');
+    return;
+  }
+
+  const modal = document.getElementById('marketplace-proof-modal');
+
+  if (!modal) {
+    showToast('Proof Form পাওয়া যায়নি।');
+    return;
+  }
+
+  modal.dataset.jobId = jobId;
+  document.getElementById('mp-proof-text').value = '';
+  document.getElementById('mp-proof-image').value = '';
+  document.getElementById('mp-proof-file-name').textContent = 'কোনো Screenshot নির্বাচন করা হয়নি';
+
+  modal.style.display = 'flex';
+}
+
+function closeMarketplaceProofModal() {
+  document.getElementById('marketplace-proof-modal').style.display = 'none';
+}
+
   const proof = prompt('কাজের প্রমাণ লিখুন:');
   if (!proof || !proof.trim()) return;
 
