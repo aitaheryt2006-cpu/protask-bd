@@ -2179,49 +2179,81 @@ async function submitPayment() {
 }
 
   // Tasks Logic
-if (String(state.status || '').toLowerCase() !== 'active') {
-  showToast('যেকোনো Job করতে আগে অ্যাকাউন্ট অ্যাক্টিভ করুন!');
-  openPayModal();
-  return;
-}
-    if (type === 'math') {
-      const a = Math.floor(Math.random() * 20) + 5;
-      const b = Math.floor(Math.random() * 15) + 3;
-      activeTask = { title: 'Math Job (+৳5)', q: `${a} + ${b} = কত?`, ans: String(a + b), reward: 5 };
-    } else if (type === 'quiz') {
-      activeTask = { title: 'Quiz Job (+৳5)', q: 'বাংলাদেশের রাজধানী কোন শহর?', ans: 'ঢাকা', reward: 5 };
-    } else if (type === 'typing') {
-      const typingSamples = [
-        { text: 'Smart work brings steady growth', reward: 8 },
-        { text: 'ProTask BD daily typing task', reward: 8 },
-        { text: 'Accuracy matters in fast typing', reward: 8 }
-      ];
-      const pick = typingSamples[Math.floor(Math.random() * typingSamples.length)];
-      activeTask = {
-        title: `Typing Job (+৳${pick.reward})`,
-        q: `নিচের লেখাটি হুবহু টাইপ করুন:
-"${pick.text}"`,
-        ans: pick.text,
-        reward: pick.reward
-      };
-    } else if (type === 'pro') {
-      activeTask = { title: 'Pro Job (+৳20)', q: 'ProTask BD-এর প্রো কোড কী? (লিখুন: PRO)', ans: 'PRO', reward: 20 };
-    } else {
-      activeTask = { title: 'Daily Job (+৳10)', q: 'আজকের টাস্ক ভেরিফাই করতে "DONE" লিখুন:', ans: 'DONE', reward: 10 };
-    }
-    document.getElementById('task-title').textContent = activeTask.title;
-    document.getElementById('task-question').textContent = activeTask.q;
-    document.getElementById('task-answer').value = '';
-    document.getElementById('task-modal').classList.add('open');
+async function openTaskModal(type) {
+  if (String(state.status || '').toLowerCase() !== 'active') {
+    showToast('আগে অ্যাকাউন্ট Active করুন!');
+    openPayModal();
+    return;
   }
-  function closeTaskModal() { document.getElementById('task-modal').classList.remove('open'); }
-  function verifyTaskAnswer() {
-  showToast('Task Reward সিস্টেম আপডেট হচ্ছে। আপাতত Reward বন্ধ আছে।');
+
+  showToast('Job লোড হচ্ছে...');
+
+  const { data, error } = await sbClient.rpc(
+    'protask_quick_start',
+    { p_type: type }
+  );
+
+  if (error) {
+    showToast(error.message);
+    return;
+  }
+
+  activeTask = {
+    challengeId: data.challenge_id,
+    title: ({
+      math: 'Math Job',
+      quiz: 'Quiz Job',
+      typing: 'Typing Job',
+      pro: 'Pro Job'
+    })[type],
+    q: data.question
+  };
+
+  document.getElementById('task-title').textContent = activeTask.title;
+  document.getElementById('task-question').textContent = activeTask.q;
+  document.getElementById('task-answer').value = '';
+  document.getElementById('task-modal').classList.add('open');
+}
+  function closeTaskModal() {
+  document.getElementById('task-modal').classList.remove('open');
 }
 
-function redeemPromo() {
-  showToast('Welcome Bonus সিস্টেম আপডেট হচ্ছে। আপাতত Bonus বন্ধ আছে।');
-}
+async function verifyTaskAnswer() {
+  if (!activeTask || !activeTask.challengeId) {
+    showToast('আগে একটি Job শুরু করুন!');
+    return;
+  }
+
+  const answer = document.getElementById('task-answer').value.trim();
+
+  if (!answer) {
+    showToast('উত্তর লিখুন!');
+    return;
+  }
+
+  const { data, error } = await sbClient.rpc(
+    'protask_quick_verify',
+    {
+      p_challenge_id: activeTask.challengeId,
+      p_answer: answer
+    }
+  );
+
+  if (error) {
+    showToast(error.message);
+    return;
+  }
+
+  if (!data.success) {
+    showToast(data.message);
+    return;
+  }
+
+  showToast(data.message + ' ৳' + Number(data.reward).toFixed(2));
+  closeTaskModal();
+
+  setTimeout(() => location.reload(), 1000);
+  }
     
   // Withdraw
   async function requestWithdraw() {
