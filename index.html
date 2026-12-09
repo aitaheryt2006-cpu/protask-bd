@@ -1617,13 +1617,19 @@ async function loadPublisherSubmissions() {
       <p>Reward: ৳${Number(item.reward).toFixed(2)}</p>
       <p>Proof: ${escapeAdminText(item.proof_text)}</p>
       ${item.proof_link ? `
-        <p>
-          <a href="${escapeAdminText(item.proof_link)}"
-             target="_blank" rel="noopener noreferrer">
-            View Proof Link
-          </a>
-        </p>
-      ` : ''}
+  <div style="margin:12px 0;">
+    <p><strong>Work Screenshot:</strong></p>
+    <a href="${escapeAdminText(item.proof_link)}"
+       target="_blank" rel="noopener noreferrer">
+      <img
+        src="${escapeAdminText(item.proof_link)}"
+        alt="Worker Job Proof"
+        loading="lazy"
+        style="width:100%;max-width:350px;max-height:320px;object-fit:contain;border-radius:12px;border:1px solid rgba(255,255,255,0.15);background:#0b1220;"
+      >
+    </a>
+  </div>
+` : '<p>কোনো Screenshot জমা দেওয়া হয়নি।</p>'}
       <p>Status: <strong>${escapeAdminText(item.submission_status)}</strong></p>
 
       ${item.submission_status === 'Pending' ? `
