@@ -2143,8 +2143,7 @@ async function loadAdminRequests() {
     } else {
       badge.textContent = 'Inactive';
       badge.classList.remove('pro');
-      banner.innerHTML = '<h4><i class="fa-solid fa-triangle-exclamation"></i> Account Not Activated</h4><p style="font-size:12.5px; margin-top:3px;">মেম্বারশিপ সক্রিয় করতে ও Pro Job খুলতে ক্লিক করুন (৳৫০.০০)</p>';
-    }
+banner.innerHTML = '<h4><i class="fa-solid fa-lock"></i> Account Not Activated</h4><p style="font-size:12.5px; margin-top:3px;">Pro Job সহ সব Job ব্যবহার করতে প্রথমে আপনার Account Active করুন।</p>';    }
 
     // Render Withdraw History
     const wdHist = document.getElementById('wd-history');
@@ -2231,12 +2230,9 @@ async function submitPayment() {
     return;
   }
 
-  closePayModal();
-  showToast('পেমেন্ট তথ্য Supabase-এ জমা হয়েছে!');
     closePayModal();
   showToast('পেমেন্ট তথ্য Supabase-এ জমা হয়েছে!');
 }
-
   // Tasks Logic
 async function openTaskModal(type) {
 if (String(state.status || '').toLowerCase() !== 'active') {
