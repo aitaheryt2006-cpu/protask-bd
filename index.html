@@ -1290,8 +1290,9 @@ async function publishMarketplaceJob() {
   
 
 
+
 // Open Job Proof Upload Form
-function submitMarketplaceJob(jobId) {
+async function submitMarketplaceJob(jobId) {
   if (!currentUser) {
     showToast('আগে Login করুন।');
     return;
@@ -1304,14 +1305,49 @@ function submitMarketplaceJob(jobId) {
     return;
   }
 
-  modal.dataset.jobId = jobId;
-  document.getElementById('mp-proof-text').value = '';
-  document.getElementById('mp-proof-image').value = '';
-  document.getElementById('mp-proof-file-name').textContent = 'কোনো Screenshot নির্বাচন করা হয়নি';
+  try {
+    const { data, error } = await sbClient.rpc(
+      'protask_marketplace_my_submissions'
+    );
 
-  modal.style.display = 'flex';
+    if (error) throw error;
+
+    const existing = (data || []).find(
+      item => Number(item.job_id) === Number(jobId)
+    );
+
+    if (existing && existing.status !== 'Pending') {
+      showToast('এই Submission আর পরিবর্তন করা যাবে না।');
+      return;
+    }
+
+    modal.dataset.jobId = jobId;
+    modal.dataset.mode = existing ? 'update' : 'new';
+    modal.dataset.existingProofLink = existing?.proof_link || '';
+
+    document.getElementById('mp-proof-text').value =
+      existing?.proof_text || '';
+
+    document.getElementById('mp-proof-image').value = '';
+
+    document.getElementById('mp-proof-file-name').textContent =
+      existing
+        ? 'নতুন Screenshot না দিলে আগেরটি থাকবে'
+        : 'কোনো Screenshot নির্বাচন করা হয়নি';
+
+    modal.querySelector('h3').textContent =
+      existing ? 'Update Job Proof' : 'Submit Job Proof';
+
+    modal.querySelector(
+      'button[onclick="confirmMarketplaceProofSubmission()"]'
+    ).textContent = existing ? 'Update Proof' : 'Submit Proof';
+
+    modal.style.display = 'flex';
+
+  } catch (error) {
+    showToast('Proof তথ্য পাওয়া যায়নি: ' + error.message);
+  }
 }
-
 
 function closeMarketplaceProofModal() {
   document.getElementById('marketplace-proof-modal').style.display = 'none';
@@ -1320,6 +1356,7 @@ function closeMarketplaceProofModal() {
 async function confirmMarketplaceProofSubmission() {
   const modal = document.getElementById('marketplace-proof-modal');
   const jobId = Number(modal.dataset.jobId);
+  const mode = modal.dataset.mode;
   const proofText = document.getElementById('mp-proof-text').value.trim();
   const imageInput = document.getElementById('mp-proof-image');
   const file = imageInput.files[0];
@@ -1329,18 +1366,17 @@ async function confirmMarketplaceProofSubmission() {
     return;
   }
 
-  if (!file) {
+  if (!file && mode !== 'update') {
     showToast('কাজের Screenshot Upload করুন।');
     return;
   }
-    
 
-  if (!file.type.startsWith('image/')) {
+  if (file && !file.type.startsWith('image/')) {
     showToast('শুধু Image Upload করা যাবে।');
     return;
   }
 
-  if (file.size > 5 * 1024 * 1024) {
+  if (file && file.size > 5 * 1024 * 1024) {
     showToast('ছবির সাইজ সর্বোচ্চ 5 MB হতে পারবে।');
     return;
   }
@@ -1350,48 +1386,76 @@ async function confirmMarketplaceProofSubmission() {
   );
 
   submitButton.disabled = true;
-  submitButton.textContent = 'Uploading...';
+  submitButton.textContent = 'Processing...';
 
   try {
-    const fileExt = file.name.split('.').pop().toLowerCase();
-    const filePath = `${currentUser.id}/${jobId}_${Date.now()}.${fileExt}`;
+    let proofLink = modal.dataset.existingProofLink || null;
 
-    const { error: uploadError } = await sbClient.storage
-      .from('marketplace-proofs')
-      .upload(filePath, file, { contentType: file.type });
+    if (file) {
+      const fileExt = file.name.split('.').pop().toLowerCase();
+      const filePath = `${currentUser.id}/${jobId}_${Date.now()}.${fileExt}`;
 
-    if (uploadError) throw uploadError;
+      const { error: uploadError } = await sbClient.storage
+        .from('marketplace-proofs')
+        .upload(filePath, file, { contentType: file.type });
 
-    const { data: urlData } = sbClient.storage
-      .from('marketplace-proofs')
-      .getPublicUrl(filePath);
+      if (uploadError) throw uploadError;
 
-    const { data, error } = await sbClient.rpc(
-      'protask_marketplace_submit_job',
-      {
-        p_job_id: jobId,
-        p_proof_text: proofText,
-        p_proof_link: urlData.publicUrl
-      }
-    );
+      const { data: urlData } = sbClient.storage
+        .from('marketplace-proofs')
+        .getPublicUrl(filePath);
+
+      proofLink = urlData.publicUrl;
+    }
+
+    let data;
+    let error;
+
+    if (mode === 'update') {
+      ({ data, error } = await sbClient.rpc(
+        'protask_marketplace_update_pending_proof',
+        {
+          p_job_id: jobId,
+          p_proof_text: proofText,
+          p_proof_link: proofLink
+        }
+      ));
+    } else {
+      ({ data, error } = await sbClient.rpc(
+        'protask_marketplace_submit_job',
+        {
+          p_job_id: jobId,
+          p_proof_text: proofText,
+          p_proof_link: proofLink
+        }
+      ));
+    }
 
     if (error) throw error;
 
     if (data?.success === false) {
-      throw new Error(data.message || 'Submission গ্রহণ করা যায়নি।');
+      throw new Error(data.message || 'Proof জমা দেওয়া যায়নি।');
     }
 
-    showToast('Screenshot ও Proof সফলভাবে জমা হয়েছে!');
+    showToast(
+      mode === 'update'
+        ? 'Proof সফলভাবে Update হয়েছে!'
+        : 'Screenshot ও Proof সফলভাবে জমা হয়েছে!'
+    );
+
     closeMarketplaceProofModal();
     await loadMarketplaceJobs();
+    await loadMyMarketplaceSubmissions();
 
   } catch (error) {
-    showToast('Submission হয়নি: ' + error.message);
+    showToast('সমস্যা হয়েছে: ' + error.message);
   } finally {
     submitButton.disabled = false;
-    submitButton.textContent = 'Submit Proof';
+    submitButton.textContent =
+      mode === 'update' ? 'Update Proof' : 'Submit Proof';
   }
 }
+
 
   
 function updateMarketplaceBudget() {
