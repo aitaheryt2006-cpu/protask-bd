@@ -2415,9 +2415,30 @@ async function verifyTaskAnswer() {
     return;
   }
 
-  showToast('Withdraw Request সফলভাবে জমা হয়েছে!');
+    showToast('Withdraw Request সফলভাবে জমা হয়েছে!');
+
   document.getElementById('wd-number').value = '';
   document.getElementById('wd-amount').value = '';
+
+  const { data: profile, error: profileError } = await sbClient
+    .from('protask_users')
+    .select('balance')
+    .eq('id', currentUser.id)
+    .single();
+
+  if (!profileError && profile) {
+    state.balance = Number(profile.balance || 0);
+  }
+
+  const { data: withdrawData, error: withdrawError } =
+    await sbClient.rpc('protask_my_withdraws');
+
+  if (!withdrawError) {
+    state.withdraws = withdrawData || [];
+  }
+
+  localStorage.setItem(userStateKey(), JSON.stringify(state));
+  renderUI();
   }
   // Profile, Support, Notice
   async function updateProfile() {
