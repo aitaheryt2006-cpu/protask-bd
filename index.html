@@ -1599,8 +1599,31 @@ async function loadMyMarketplaceSubmissions() {
     list.textContent = 'আপনি এখনো কোনো Job জমা দেননি।';
     return;
   }
+const submissionsWithUrls = await Promise.all(
+  submissions.map(async item => {
+    if (!item.proof_link) return item;
 
-  list.innerHTML = submissions.map(item => `
+    let filePath = item.proof_link;
+
+    const oldUrlMarker = '/storage/v1/object/public/marketplace-proofs/';
+
+    if (filePath.includes(oldUrlMarker)) {
+      filePath = filePath.split(oldUrlMarker)[1].split('?')[0];
+      filePath = decodeURIComponent(filePath);
+    }
+
+    const { data: signedData, error: signedError } =
+      await sbClient.storage
+        .from('marketplace-proofs')
+        .createSignedUrl(filePath, 3600);
+
+    return {
+      ...item,
+      proof_display_url: signedError ? '' : signedData.signedUrl
+    };
+  })
+);
+  list.innerHTML = submissionsWithUrls.map(item => `
     <div class="req-item" style="margin-bottom:12px;">
       <strong>${escapeAdminText(item.title)}</strong>
       <p>Reward: ৳${Number(item.reward).toFixed(2)}</p>
@@ -1612,10 +1635,10 @@ async function loadMyMarketplaceSubmissions() {
 ${item.proof_link ? `
   <div style="margin:12px 0;">
     <p><strong>Your Uploaded Screenshot:</strong></p>
-    <a href="${escapeAdminText(item.proof_link)}"
+    <a href="${escapeAdminText(item.proof_display_url || '')}"
        target="_blank" rel="noopener noreferrer">
       <img
-        src="${escapeAdminText(item.proof_link)}"
+        src="${escapeAdminText(item.proof_display_url || '')}"
         alt="Your Job Proof"
         loading="lazy"
         style="width:100%;max-width:350px;max-height:320px;object-fit:contain;border-radius:12px;border:1px solid rgba(255,255,255,0.15);background:#0b1220;"
