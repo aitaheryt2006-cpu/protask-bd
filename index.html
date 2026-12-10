@@ -1933,22 +1933,83 @@ async function loadAdminMarketplaceJobs() {
   list.innerHTML = data.map(job => `
     <div class="admin-card" style="margin-top:10px;">
       <b>${escapeAdminText(job.title)}</b>
+
       <p>Publisher: ${escapeAdminText(job.publisher_name)}</p>
       <p>Reward: ৳${Number(job.reward).toFixed(2)}</p>
       <p>Workers: ${job.approved_count}/${job.worker_limit}</p>
       <p>Total Budget: ৳${Number(job.total_budget).toFixed(2)}</p>
       <p>Remaining: ৳${Number(job.remaining_budget).toFixed(2)}</p>
       <p>Status: ${escapeAdminText(job.status)}</p>
+
+      ${job.status === 'Pending Approval' ? `
+        <button class="btn"
+          style="background:#16a34a;color:white;"
+          onclick="adminApproveMarketplaceJob(${Number(job.id)})">
+          Approve Job
+        </button>
+
+        <button class="btn"
+          style="background:#dc2626;color:white;"
+          onclick="adminRejectMarketplaceJob(${Number(job.id)})">
+          Reject & Refund
+        </button>
+      ` : ''}
+
       ${job.status === 'Active' ? `
         <button class="btn"
           style="background:#dc2626;color:white;"
-          onclick="adminCancelMarketplaceJob(${Number(job.job_id)})">
+          onclick="adminCancelMarketplaceJob(${Number(job.id)})">
           Cancel & Refund
         </button>
       ` : ''}
     </div>
   `).join('');
 }
+
+
+// ADMIN APPROVE MARKETPLACE JOB
+async function adminApproveMarketplaceJob(jobId) {
+  if (!confirm('এই Job Approve করে প্রকাশ করতে চান?')) return;
+
+  const { error } = await sbClient.rpc(
+    'protask_admin_approve_marketplace_job',
+    { p_job_id: jobId }
+  );
+
+  if (error) {
+    showToast('Approve হয়নি: ' + error.message);
+    return;
+  }
+
+  showToast('Job Approved! এখন Worker-রা দেখতে পারবে।');
+
+  await loadAdminMarketplaceJobs();
+}
+
+
+// ADMIN REJECT MARKETPLACE JOB
+async function adminRejectMarketplaceJob(jobId) {
+  if (!confirm('এই Job Reject করে Publisher-কে সম্পূর্ণ অব্যবহৃত Budget ফেরত দিতে চান?')) return;
+
+  const { data, error } = await sbClient.rpc(
+    'protask_admin_reject_marketplace_job',
+    { p_job_id: jobId }
+  );
+
+  if (error) {
+    showToast('Reject হয়নি: ' + error.message);
+    return;
+  }
+
+  showToast(
+    'Job Rejected! ৳' +
+    Number(data.refunded_amount || 0).toFixed(2) +
+    ' Publisher-কে ফেরত দেওয়া হয়েছে।'
+  );
+
+  await loadAdminMarketplaceJobs();
+}
+
 
 
 async function loadAdminMarketplaceSubmissions() {
