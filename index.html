@@ -1443,11 +1443,7 @@ async function confirmMarketplaceProofSubmission() {
 
       if (uploadError) throw uploadError;
 
-      const { data: urlData } = sbClient.storage
-        .from('marketplace-proofs')
-        .getPublicUrl(filePath);
-
-      proofLink = urlData.publicUrl;
+      proofLink = filePath;
     }
 
     let data;
@@ -1654,13 +1650,37 @@ async function loadPublisherSubmissions() {
   }
 
   const submissions = Array.isArray(data) ? data : [];
+  const submissionsWithUrls = await Promise.all(
+  submissions.map(async item => {
+    if (!item.proof_link) return item;
+
+    let filePath = item.proof_link;
+
+    const oldUrlMarker = '/storage/v1/object/public/marketplace-proofs/';
+
+    if (filePath.includes(oldUrlMarker)) {
+      filePath = filePath.split(oldUrlMarker)[1].split('?')[0];
+      filePath = decodeURIComponent(filePath);
+    }
+
+    const { data: signedData, error: signedError } =
+      await sbClient.storage
+        .from('marketplace-proofs')
+        .createSignedUrl(filePath, 3600);
+
+    return {
+      ...item,
+      proof_display_url: signedError ? '' : signedData.signedUrl
+    };
+  })
+);
 
   if (!submissions.length) {
     list.textContent = 'আপনার Job-এ এখনো কোনো Submission আসেনি।';
     return;
   }
 
-  list.innerHTML = submissions.map(item => `
+  list.innerHTML = submissionsWithUrls.map(item => `
     <div class="req-item" style="margin-bottom:12px;">
       <strong>${escapeAdminText(item.job_title)}</strong>
       <p>Worker: ${escapeAdminText(item.worker_name)}</p>
