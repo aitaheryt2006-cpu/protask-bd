@@ -1950,15 +1950,15 @@ async function loadAdminMarketplaceJobs() {
 
         <button class="btn"
           style="background:#dc2626;color:white;"
-          onclick="adminRejectMarketplaceJob(${Number(job.job_id)})"
+          onclick="adminRejectMarketplaceJob(${Number(job.job_id)})">
           Reject & Refund
-        </button>
+          </button>
       ` : ''}
 
       ${job.status === 'Active' ? `
         <button class="btn"
           style="background:#dc2626;color:white;"
-          onclick="adminCancelMarketplaceJob(${Number(job.id)})">
+          onclick="adminCancelMarketplaceJob(${Number(job.job_id)})">
           Cancel & Refund
         </button>
       ` : ''}
