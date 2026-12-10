@@ -2100,10 +2100,24 @@ async function adminCancelMarketplaceJob(jobId) {
     return;
   }
 
-  const { data, error } = await sbClient.rpc(
+  let data, error;
+
+try {
+  ({ data, error } = await sbClient.rpc(
     'protask_admin_cancel_marketplace_job',
     { p_job_id: Number(jobId) }
-  );
+  ));
+} catch (err) {
+  showToast('Fetch Error: ' + err.message);
+  console.error('Cancel Refund Error:', err);
+  return;
+}
+
+if (error) {
+  showToast('Cancel Error: ' + error.message);
+  console.error(error);
+  return;
+}
 
   if (error) {
     showToast('Cancel করা যায়নি: ' + error.message);
