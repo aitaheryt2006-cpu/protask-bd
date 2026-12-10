@@ -1944,13 +1944,13 @@ async function loadAdminMarketplaceJobs() {
       ${job.status === 'Pending Approval' ? `
         <button class="btn"
           style="background:#16a34a;color:white;"
-          onclick="adminApproveMarketplaceJob(${Number(job.id)})">
+ onclick="adminApproveMarketplaceJob(${Number(job.job_id)})"
           Approve Job
         </button>
 
         <button class="btn"
           style="background:#dc2626;color:white;"
-          onclick="adminRejectMarketplaceJob(${Number(job.id)})">
+          onclick="adminRejectMarketplaceJob(${Number(job.job_id)})"
           Reject & Refund
         </button>
       ` : ''}
