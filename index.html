@@ -2086,8 +2086,36 @@ async function loadAdminMarketplaceSubmissions() {
     list.textContent = 'কোনো Submission পাওয়া যায়নি।';
     return;
   }
+  const adminSubmissionsWithUrls = await Promise.all(
+  submissions.map(async item => {
+    if (!item.proof_link) return item;
 
-  list.innerHTML = data.map(item => `
+    let filePath = item.proof_link;
+
+    const oldUrlMarker = '/storage/v1/object/public/marketplace-proofs/';
+
+    if (filePath.includes(oldUrlMarker)) {
+      filePath = filePath.split(oldUrlMarker)[1].split('?')[0];
+      filePath = decodeURIComponent(filePath);
+    }
+
+    const { data: signedData, error: signedError } =
+      await sbClient.storage
+        .from('marketplace-proofs')
+        .createSignedUrl(filePath, 3600);
+
+    if (signedError) {
+      console.error('Admin Screenshot Error:', signedError);
+    }
+
+    return {
+      ...item,
+      proof_display_url: signedError ? '' : signedData.signedUrl
+    };
+  })
+);
+
+  list.innerHTML = adminSubmissionsWithUrls.map(item => `
     <div class="admin-card" style="margin-top:10px;">
       <b>${escapeAdminText(item.job_title)}</b>
       <p>Submission ID: ${Number(item.submission_id)}</p>
@@ -2098,7 +2126,7 @@ async function loadAdminMarketplaceSubmissions() {
 
       ${item.proof_link ? `
         <div style="margin:12px 0;">
-          <a href="${escapeAdminText(item.proof_link)}"
+          <a href="${escapeAdminText(item.proof_display_url || '')}"
              target="_blank" rel="noopener noreferrer">
             View Screenshot / Proof
           </a>
