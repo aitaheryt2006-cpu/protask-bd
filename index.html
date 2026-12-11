@@ -1611,12 +1611,24 @@ const submissionsWithUrls = await Promise.all(
       filePath = filePath.split(oldUrlMarker)[1].split('?')[0];
       filePath = decodeURIComponent(filePath);
     }
+const { data: signedData, error: signedError } =
+  await sbClient.storage
+    .from('marketplace-proofs')
+    .createSignedUrl(filePath, 3600);
 
-    const { data: signedData, error: signedError } =
-      await sbClient.storage
-        .from('marketplace-proofs')
-        .createSignedUrl(filePath, 3600);
+if (signedError) {
+  console.error('Screenshot URL Error:', {
+    filePath,
+    message: signedError.message,
+    error: signedError
+  });
+}
 
+return {
+  ...item,
+  proof_display_url: signedError ? '' : signedData.signedUrl,
+  proof_url_error: signedError ? signedError.message : ''
+};
     return {
       ...item,
       proof_display_url: signedError ? '' : signedData.signedUrl
