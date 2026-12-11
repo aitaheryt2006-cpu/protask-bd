@@ -2087,7 +2087,7 @@ async function loadAdminMarketplaceSubmissions() {
     return;
   }
   const adminSubmissionsWithUrls = await Promise.all(
-  submissions.map(async item => {
+  data.map(async item => {
     if (!item.proof_link) return item;
 
     let filePath = item.proof_link;
