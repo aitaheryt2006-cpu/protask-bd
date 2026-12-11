@@ -2122,17 +2122,21 @@ async function loadAdminMarketplaceSubmissions() {
       <p>Reward: ৳${Number(item.reward).toFixed(2)}</p>
       <p>Status: ${escapeAdminText(item.submission_status)}</p>
       <p>Proof: ${escapeAdminText(item.proof_text)}</p>
+
 ${item.proof_display_url ? `
-        <div style="margin:12px 0;">
-          <a href="${escapeAdminText(item.proof_display_url || '')}"
-             target="_blank" rel="noopener noreferrer">
-            View Screenshot / Proof
-          </a>
-        </div>
-      : `<p style="color:#f87171;">
-  Screenshot URL তৈরি হয়নি।
-  ${escapeAdminText(item.proof_url_error || 'Unknown error')}
-</p>`}
+  <div style="margin:12px 0;">
+    <a href="${escapeAdminText(item.proof_display_url)}"
+       target="_blank" rel="noopener noreferrer">
+      View Screenshot / Proof
+    </a>
+  </div>
+` : `
+  <p style="color:#f87171;">
+    Screenshot URL তৈরি হয়নি।
+    ${escapeAdminText(item.proof_url_error || 'Unknown error')}
+  </p>
+`}
+
 
       ${String(item.submission_status).toLowerCase() === 'pending' ? `
         <button class="btn"
