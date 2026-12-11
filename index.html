@@ -2123,8 +2123,7 @@ async function loadAdminMarketplaceSubmissions() {
       <p>Reward: ৳${Number(item.reward).toFixed(2)}</p>
       <p>Status: ${escapeAdminText(item.submission_status)}</p>
       <p>Proof: ${escapeAdminText(item.proof_text)}</p>
-
-      ${item.proof_link ? `
+${item.proof_display_url ? `
         <div style="margin:12px 0;">
           <a href="${escapeAdminText(item.proof_display_url || '')}"
              target="_blank" rel="noopener noreferrer">
