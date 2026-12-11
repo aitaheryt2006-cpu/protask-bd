@@ -2109,11 +2109,10 @@ async function loadAdminMarketplaceSubmissions() {
     }
 
     return {
-      ...item,
-      proof_display_url: signedError ? '' : signedData.signedUrl
-    };
-  })
-);
+  ...item,
+  proof_display_url: signedError ? '' : signedData.signedUrl,
+  proof_url_error: signedError ? signedError.message : ''
+};
 
   list.innerHTML = adminSubmissionsWithUrls.map(item => `
     <div class="admin-card" style="margin-top:10px;">
@@ -2130,7 +2129,10 @@ ${item.proof_display_url ? `
             View Screenshot / Proof
           </a>
         </div>
-      ` : '<p>কোনো Screenshot নেই।</p>'}
+      : `<p style="color:#f87171;">
+  Screenshot URL তৈরি হয়নি।
+  ${escapeAdminText(item.proof_url_error || 'Unknown error')}
+</p>`}
 
       ${String(item.submission_status).toLowerCase() === 'pending' ? `
         <button class="btn"
